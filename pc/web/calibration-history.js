@@ -29,7 +29,7 @@ export function initCalibrationHistory(useRecord) {
       const frame = record.frame === null
         ? (record.candidate_count ? "实测帧待确认" : "未找到实测帧")
         : "第 " + number.format(record.frame) + " 帧";
-      measured.textContent = "实等 " + formatSeconds(record.wait_ms) + " · " + frame +
+      measured.textContent = (record.timed_wait ? "工作台计时 " : "实等 ") + formatSeconds(record.wait_ms) + " · " + frame +
         " · " + date.format(new Date(record.saved_at));
       row.append(heading, measured);
       if (record.target) {
@@ -69,6 +69,7 @@ export function initCalibrationHistory(useRecord) {
   });
   return {
     latestConfirmed: () => records.find(record => record.frame !== null),
+    hasRun: id => records.some(record => record.run_id === id),
     append(record) {
       try {
         const updated = [record, ...readRecords()];

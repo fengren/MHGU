@@ -79,7 +79,7 @@ function renderRows() {
 
 function renderControls() {
   const active = activeStates.has(state.run.state);
-  const selected = active ? state.run.target : state.target;
+  const selected = active && state.run.target ? state.run.target : state.target;
   for (const button of $("rows").querySelectorAll("button")) {
     const chosen = button.dataset.charm === selected?.id;
     button.closest("tr").dataset.selected = chosen;
@@ -92,12 +92,17 @@ function renderControls() {
     " 帧 · 源表命中帧数 " + selected.hit_frames;
   $("settings").disabled = active || state.pending;
   $("check").disabled = !$("port").value;
-  $("start").disabled = active || state.pending || state.plan === null || !state.target ||
-    !$("confirmed").checked || !$("port").value || state.readyPort !== $("port").value;
+  const canStart = !active && !state.pending && $("confirmed").checked &&
+    $("port").value && state.readyPort === $("port").value;
+  $("start").disabled = !canStart || state.plan === null || !state.target;
+  $("trial-start").disabled = !canStart || !$("trial-wait").value || !$("trial-wait").validity.valid;
   $("stop").disabled = !active || state.run.state === "stopping" || state.pending;
-  $("timer-label").textContent = active ? "剩余等待" : "预计等待";
+  const timedRun = unrecordedTiming();
+  const trialResult = timedRun && !timedRun.target;
+  $("timer-label").textContent = active ? (state.run.target ? "剩余等待" : "试跑剩余")
+    : trialResult ? "本轮试跑等待" : "预计等待";
   $("timer").textContent = active ? clock(state.run.remaining_ms)
-    : state.plan === null ? "—" : clock(state.plan);
+    : trialResult ? clock(timedRun.timed_wait_ms) : state.plan === null ? "—" : clock(state.plan);
   const showRun = state.run.state !== "idle" && state.run.id !== state.dismissed;
   $("feedback").dataset.error = showRun && state.run.state === "error" || Boolean(state.planError || state.feedback);
   const message = showRun ? state.run.message : "";
@@ -105,6 +110,10 @@ function renderControls() {
     ? "选择目标护石并完成校准。"
     : "检测并确认手柄可用，再核对存档确认页。");
   if ($("feedback").textContent !== feedback) $("feedback").textContent = feedback;
+  $("record-timed-run").hidden = !timedRun;
+  $("record-timed-run").disabled = state.pending;
+  if (timedRun) $("record-timed-run").textContent = "录入定时结果（带入 " +
+    formatSeconds(timedRun.timed_wait_ms) + "）";
   renderComparison(active);
 }
 
@@ -267,6 +276,10 @@ $("port").addEventListener("change", () => {
 $("rescan").addEventListener("click", scanPorts);
 $("check").addEventListener("click", checkPort);
 $("confirmed").addEventListener("change", renderControls);
+$("trial-wait").addEventListener("input", renderControls);
+$("trial-start").addEventListener("click", () => action("trial", {
+  wait_ms: Math.round($("trial-wait").valueAsNumber * 1000), port: $("port").value, confirmed: true,
+}));
 $("start").addEventListener("click", () => action("run", {
   charm_id: state.target.id, port: $("port").value, calibration: calibration(), confirmed: true,
 }));
@@ -282,7 +295,13 @@ function applyRecord(record) {
 const history = initCalibrationHistory(record => {
   if (!$("settings").disabled) applyRecord(record);
 });
-initCalibration({
+
+function unrecordedTiming() {
+  const run = state.run;
+  return run.state === "complete" && Number.isInteger(run.timed_wait_ms) && !history.hasRun(run.id) ? run : null;
+}
+
+const calibrationForm = initCalibration({
   request: api,
   currentTarget: () => state.target,
   save: observation => {
@@ -301,7 +320,12 @@ initCalibration({
     };
     history.append(record);
     if (record.frame !== null) applyRecord(record);
+    else renderControls();
   },
+});
+$("record-timed-run").addEventListener("click", () => {
+  const run = unrecordedTiming();
+  if (run) calibrationForm.openTimed(run);
 });
 
 api("charms").then(result => {

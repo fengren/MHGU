@@ -91,6 +91,11 @@ button.secondary { background: var(--surface); color: var(--green); border-color
 button.stop:not(:disabled) { color: var(--danger); border-color: #d5b2ad; }
 button:disabled { opacity: .52; cursor: default; }
 .confirm { display: flex; align-items: flex-start; gap: 7px; font-size: .82rem; line-height: 1.5; margin: 7px 0 0; }
+.trial-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; margin-top: 10px; }
+.trial-controls label { font-size: .8rem; min-width: 0; }
+.trial-controls input { margin-top: 3px; }
+#record-timed-run { margin-top: 8px; }
+#lookup-wait-source { margin: 0; }
 input[type=checkbox] { accent-color: var(--green); flex: none; width: 16px; height: 16px; margin: 2px 0; }
 .execution { margin: 12px 18px 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .execution .eyebrow { display: block; }

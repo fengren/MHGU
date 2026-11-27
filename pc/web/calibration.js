@@ -2,7 +2,8 @@ export function initCalibration({request, currentTarget, save}) {
   const el = name => document.getElementById("lookup-" + name);
   const dialog = document.getElementById("lookup");
   const number = new Intl.NumberFormat("zh-CN");
-  let catalog, measurement;
+  let catalog, measurement, timedRun;
+  let revision = 0;
 
   function feedback(message, error = false) {
     el("status").dataset.error = error;
@@ -20,26 +21,47 @@ export function initCalibration({request, currentTarget, save}) {
   }
 
   function clearResults() {
+    revision++;
     measurement = null;
     el("results").replaceChildren();
     el("results").hidden = true;
     el("save-unresolved").hidden = true;
   }
 
+  function waitSource() {
+    const source = el("wait-source");
+    source.hidden = !timedRun;
+    if (!timedRun) return;
+    source.textContent = Math.round(el("wait").valueAsNumber * 1000) === timedRun.timed_wait_ms
+      ? "已带入这轮的工作台倒计时。"
+      : "已改为手动填写的等待时间。";
+  }
+
+  function resetForm() {
+    el("form").reset();
+    if (catalog) skillOptions();
+    el("form").dispatchEvent(new Event("input"));
+  }
+
   function saveRound(frame) {
     if (!measurement) return;
     try {
       save({...measurement, frame});
-      el("form").reset();
-      skillOptions();
-      el("form").dispatchEvent(new Event("input"));
+      timedRun = null;
+      resetForm();
       dialog.close();
     } catch (error) {
       feedback(error.message, true);
     }
   }
 
-  el("open").addEventListener("click", async () => {
+  async function open(run = null) {
+    if (run?.id !== timedRun?.id) {
+      timedRun = run;
+      resetForm();
+      if (run) el("wait").value = (run.timed_wait_ms / 1000).toFixed(3);
+    }
+    waitSource();
     const target = currentTarget();
     el("target").textContent = target ? "对比目标：" + target.skills + " · " + target.slots +
       " 孔 · 第 " + number.format(target.frame) + " 帧" : "尚未选择目标，保存后可选护石再对比。";
@@ -60,7 +82,8 @@ export function initCalibration({request, currentTarget, save}) {
     } finally {
       el("form").removeAttribute("aria-busy");
     }
-  });
+  }
+  el("open").addEventListener("click", () => open());
   el("close").addEventListener("click", () => dialog.close());
   el("save-unresolved").addEventListener("click", () => saveRound(null));
   el("kind").addEventListener("change", skillOptions);
@@ -71,6 +94,7 @@ export function initCalibration({request, currentTarget, save}) {
     el("points2").disabled = !hasSecond;
     el("points2").required = hasSecond;
     if (!hasSecond) el("points2").value = "";
+    waitSource();
   });
   el("form").addEventListener("submit", async event => {
     event.preventDefault();
@@ -97,11 +121,16 @@ export function initCalibration({request, currentTarget, save}) {
       first: el("first").valueAsNumber,
       last: el("last").valueAsNumber,
     };
+    const requested = revision;
     el("fields").disabled = true;
     feedback("正在匹配炼金结果…");
     try {
       const {frames, count, observed} = await request("calibration/search", search);
-      measurement = {observed, wait_ms: wait, candidate_count: count};
+      if (revision !== requested) return;
+      measurement = {
+        observed, wait_ms: wait, candidate_count: count, run_id: timedRun?.id ?? null,
+        timed_wait: timedRun?.timed_wait_ms === wait,
+      };
       el("save-unresolved").hidden = false;
       if (!count) {
         feedback("这段范围内没有匹配。请核对护石种类、技能顺序和孔位，或扩大搜索范围。");
@@ -123,9 +152,10 @@ export function initCalibration({request, currentTarget, save}) {
       }
       el("results").hidden = false;
     } catch (error) {
-      feedback(error.message, true);
+      if (revision === requested) feedback(error.message, true);
     } finally {
       el("fields").disabled = false;
     }
   });
+  return {openTimed: open};
 }

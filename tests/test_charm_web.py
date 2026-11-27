@@ -63,20 +63,45 @@ def serial_fixture(http_port=0):
         os.close(master)
 
 
+def web_call(server, path, payload=None, origin=None):
+    headers = {"Origin": origin or server.origin, "Content-Type": "application/json"}
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+    try:
+        connection.request("GET" if payload is None else "POST", path,
+                           None if payload is None else json.dumps(payload), headers)
+        reply = connection.getresponse()
+        return reply.status, json.loads(reply.read())
+    finally:
+        connection.close()
+
+
 class WorkbenchTest(unittest.TestCase):
+    def test_trial_without_any_baseline_reports_time_only_after_press(self):
+        with serial_fixture() as (server, port, traffic):
+            payload = {"port": port, "wait_ms": 2000, "confirmed": True}
+            self.assertEqual(web_call(server, "/api/trial", payload | {"confirmed": False})[0], 400)
+            self.assertEqual(web_call(server, "/api/trial", payload | {"wait_ms": 100})[0], 400)
+            self.assertEqual(traffic, [])
+            status, started = web_call(server, "/api/trial", payload)
+            self.assertEqual(status, 202)
+            self.assertIsNone(started["target"])
+            self.assertNotIn("timed_wait_ms", started)
+            for _ in range(80):
+                _, result = web_call(server, "/api/run")
+                if result["state"] == "complete":
+                    break
+                self.assertIn(result["state"], ("waiting", "executing"))
+                time.sleep(0.05)
+            self.assertEqual(result["state"], "complete")
+            self.assertEqual(result["timed_wait_ms"], 2000)
+            sequences = [request for request in traffic if request["cmd"] == "RUN_SEQUENCE"]
+            self.assertEqual(len(sequences), 1)
+            self.assertEqual(sequences[0]["steps"][1], {"button": "A", "hold_ms": 80})
+
     def test_target_timing_reaches_serial_and_web_stop_reaches_active_board(self):
         with serial_fixture() as (server, port, traffic):
             def call(path, payload=None, origin=None):
-                headers = {"Origin": origin or server.origin, "Content-Type": "application/json"}
-                with_response = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
-                try:
-                    with_response.request("GET" if payload is None else "POST", path,
-                                          None if payload is None else json.dumps(payload), headers)
-                    reply = with_response.getresponse()
-                    return reply.status, json.loads(reply.read())
-                finally:
-                    with_response.close()
-
+                return web_call(server, path, payload, origin)
             payload = {"port": port, "charm_id": "weathered-4723", "confirmed": True,
                        "calibration": {"reference_frame": 4723, "reference_ms": 3000, "fps": 30, "offset_ms": 0}}
             self.assertEqual(call("/api/run", payload, origin="http://example.invalid")[0], 403)
@@ -109,6 +134,7 @@ class WorkbenchTest(unittest.TestCase):
                 time.sleep(0.01)
             call("/api/stop", {})
             run = wait_for("stopped")
+            self.assertNotIn("timed_wait_ms", run)
             self.assertEqual(run["target"]["frame"], 4723)
             inputs = [request for request in traffic if request["cmd"] in ("RUN_SEQUENCE", "STOP")]
             self.assertEqual([request["cmd"] for request in inputs], ["RUN_SEQUENCE", "STOP"])

@@ -50,14 +50,17 @@ class Runs:
         run = self._run
         if run is None:
             return {"state": "idle", "remaining_ms": 0}
-        return {
+        snapshot = {
             "id": run.id,
             "state": run.state,
             "remaining_ms": max(0, round((run.deadline - time.monotonic()) * 1000))
             if run.state in ACTIVE_STATES else 0,
-            "target": asdict(run.plan.charm),
+            "target": asdict(run.plan.charm) if run.plan.charm is not None else None,
             "message": run.message,
         }
+        if run.state == "complete":
+            snapshot["timed_wait_ms"] = run.plan.delay_ms
+        return snapshot
 
     def check(self, port: str) -> dict:
         with self._lock:

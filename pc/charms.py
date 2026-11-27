@@ -64,8 +64,14 @@ CATALOG = parse_catalog((DATA / "charms.md").read_text(encoding="utf-8"))
 
 @dataclass(frozen=True)
 class Plan:
-    charm: Charm
+    charm: Charm | None
     delay_ms: int
+
+
+def calibration_trial(wait_ms) -> Plan:
+    if type(wait_ms) is not int or not MIN_DELAY_MS <= wait_ms <= 60_000:
+        raise ValueError("试跑等待须在 2–60 秒之间。")
+    return Plan(None, wait_ms)
 
 
 def calculate_plan(charm_id: str, calibration: dict) -> Plan:

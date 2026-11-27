@@ -12,7 +12,7 @@ from serial.tools.list_ports import comports
 
 from pc import calibration
 from pc.charm_runs import BusyError, Runs
-from pc.charms import CATALOG, SOURCE, SOURCE_REVISION, calculate_plan
+from pc.charms import CATALOG, SOURCE, SOURCE_REVISION, calculate_plan, calibration_trial
 from pc.controller import DeviceError
 
 WEB = Path(__file__).with_name("web")
@@ -125,10 +125,11 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self._json(200, {"delay_ms": plan.delay_ms})
             elif self.path == "/api/calibration/search":
                 self._json(200, calibration.search(payload))
-            elif self.path == "/api/run":
+            elif self.path in ("/api/run", "/api/trial"):
                 if payload.get("confirmed") is not True:
                     raise ValueError("请先确认 Switch 2 停在存档确认页。")
-                plan = calculate_plan(payload.get("charm_id"), payload.get("calibration"))
+                plan = (calibration_trial(payload.get("wait_ms")) if self.path == "/api/trial"
+                        else calculate_plan(payload.get("charm_id"), payload.get("calibration")))
                 self._json(202, self.server.runs.start(self._port(payload.get("port")), plan))
             elif self.path == "/api/stop":
                 self._json(200, self.server.runs.stop())

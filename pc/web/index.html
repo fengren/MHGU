@@ -75,6 +75,10 @@
           </div>
           <p id="device-help" class="hint" role="status">用数据线连接 ESP32 的 UART 接口。</p>
           <label class="confirm"><input id="confirmed" type="checkbox"> Switch 2 已停在选中存档后、按 A 即读取的确认页</label>
+          <div class="trial-controls">
+            <label>试跑等待（秒）<input id="trial-wait" type="number" min="2" max="60" step="0.001" value="3.000"></label>
+            <button id="trial-start" type="button" class="secondary" disabled>开始定时试跑</button>
+          </div>
         </fieldset>
         <div class="execution">
           <span id="timer-label" class="eyebrow">预计等待</span>
@@ -84,6 +88,7 @@
             <button id="start" type="button" disabled>开始倒计时</button>
             <button id="stop" type="button" class="secondary stop" disabled>停止</button>
           </div>
+          <button id="record-timed-run" type="button" class="secondary" hidden>录入定时结果</button>
         </div>
       </section>
     </div>
@@ -102,6 +107,7 @@
           <label>这轮等待（秒）<input id="lookup-wait" type="number" min="0" max="2592000" step="0.001" required autofocus></label>
           <label>炼出的护石种类<select id="lookup-kind" required></select></label>
         </div>
+        <p id="lookup-wait-source" class="hint" hidden></p>
         <div class="skill-fields">
           <label>第一技能<input id="lookup-skill1" list="lookup-skill1-options" maxlength="60" autocomplete="off" required></label>
           <label>第一技能点数<input id="lookup-points1" type="number" min="1" max="20" required></label>
