@@ -12,9 +12,9 @@ export function initCalibration({request, currentWait, apply}) {
   function skillOptions() {
     const kind = catalog.kinds.find(entry => entry.id === el("kind").value);
     for (const [i, skills] of [kind.first, kind.second].entries()) {
-      const options = skills.toSorted((a, b) => a.zh.localeCompare(b.zh, "zh-CN"));
+      const options = skills.toSorted((a, b) => a.localeCompare(b, "zh-CN"));
       el("skill" + (i + 1) + "-options").replaceChildren(
-        ...options.map(skill => new Option(skill.en + " · " + skill.ja, skill.zh)),
+        ...options.map(skill => new Option(skill, skill)),
       );
     }
   }
@@ -54,13 +54,19 @@ export function initCalibration({request, currentWait, apply}) {
     el("points2").required = hasSecond;
     if (!hasSecond) el("points2").value = "";
   });
-  el("form").addEventListener("invalid", event => {
-    if (event.target.closest(".lookup-range")) el("form").querySelector("details").open = true;
-  }, true);
   el("form").addEventListener("submit", async event => {
     event.preventDefault();
     if (el("fields").disabled) return;
     clearResults();
+    const invalid = [...el("form").elements].find(field => field.willValidate && !field.validity.valid);
+    if (invalid) {
+      const label = invalid.labels[0].firstChild.textContent.trim();
+      const range = invalid.closest(".lookup-range");
+      if (range) range.open = true;
+      feedback("请检查「" + label + "」的填写。", true);
+      invalid.focus();
+      return;
+    }
     const wait = el("wait").value;
     const skill2 = el("skill2").value.trim();
     const search = {

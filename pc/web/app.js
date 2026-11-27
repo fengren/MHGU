@@ -16,9 +16,13 @@ async function api(path, body) {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new Error("无法连接本机工作台，请确认服务已启动。");
   });
-  const result = await reply.json();
-  if (!reply.ok) throw new Error(result.error || "请求失败");
+  const result = await reply.json().catch(() => {
+    throw new Error("无法读取工作台响应，请刷新页面。");
+  });
+  if (!reply.ok) throw new Error(result?.error || "请求失败，请重试。");
   return result;
 }
 
@@ -41,7 +45,7 @@ function sourceTime(charm) {
 function renderRows() {
   const search = $("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const filtered = state.charms.filter(charm => {
-    const haystack = [charm.name, charm.skills, charm.category, charm.frame, number.format(charm.frame),
+    const haystack = [charm.name, charm.skills, charm.category + "护石", charm.frame, number.format(charm.frame),
       "S" + charm.slots, charm.slots + "孔"].join(" ").toLowerCase();
     return (!$("kind").value || charm.kind === $("kind").value) && search.every(term => haystack.includes(term));
   });
@@ -55,7 +59,7 @@ function renderRows() {
     button.dataset.charm = charm.id;
     button.append(charm.skills);
     const category = document.createElement("small");
-    category.textContent = charm.category + " · " + charm.name;
+    category.textContent = charm.category + "护石";
     button.append(category);
     cell.append(button);
     row.insertCell().textContent = charm.slots + "孔";
@@ -147,7 +151,7 @@ async function scanPorts() {
   try {
     const {ports} = await api("ports");
     $("port").replaceChildren(new Option(ports.length ? "选择 USB-UART 串口" : "未找到 USB 串口", ""));
-    for (const entry of ports) $("port").append(new Option(entry.device + " · " + entry.description, entry.device));
+    for (const entry of ports) $("port").append(new Option(entry.description + " · " + entry.device, entry.device));
     if (ports.some(entry => entry.device === previous)) $("port").value = previous;
     else if (ports.length === 1) $("port").value = ports[0].device;
     device(ports.length ? "设备未检测" : "设备未连接", false, ports.length

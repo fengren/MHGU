@@ -33,7 +33,7 @@ class Workbench(ThreadingHTTPServer):
         self.explicit_ports = explicit_ports
 
     def ports(self) -> dict[str, str]:
-        usb = {port.device: port.description for port in comports()
+        usb = {port.device: "USB 转串口" for port in comports()
                if port.vid is not None or re.search(r"/(?:cu|tty)\.(?:usbserial|wchusbserial|SLAB_USB)", port.device)}
         return usb | {port: "指定串口" for port in self.explicit_ports if Path(port).exists()}
 

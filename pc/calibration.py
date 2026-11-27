@@ -23,9 +23,9 @@ MAX_FRAME = 100_000
 RESULT_LIMIT = 30
 
 
-def skill_labels(skill_id):
-    zh, en, ja = TABLES["skills"][skill_id]
-    return {"zh": zh, "en": en, "ja": ja}
+def _display_skill(skill_id: int) -> str:
+    zh, _, ja = TABLES["skills"][skill_id]
+    return SKILLS.get(ja, zh).replace("・", "·")
 
 
 def catalog() -> dict:
@@ -33,8 +33,8 @@ def catalog() -> dict:
         "max_frame": MAX_FRAME,
         "kinds": [
             {"id": kind, "name": name,
-             "first": [skill_labels(row[0]) for row in TABLES["kinds"][kind]["first"]],
-             "second": [skill_labels(row[0]) for row in TABLES["kinds"][kind]["second"]]}
+             "first": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["first"]],
+             "second": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["second"]]}
             for kind, name in KINDS.items()
         ],
     }
@@ -49,7 +49,7 @@ def _skill(value, choices, label):
         key = _key(value)
         for index, (skill_id, *bounds) in enumerate(choices):
             zh, en, ja = TABLES["skills"][skill_id]
-            if key in {_key(name) for name in (zh, en, ja, SKILLS.get(ja, ja))}:
+            if key in {_key(name) for name in (zh, en, ja, _display_skill(skill_id))}:
                 return index, bounds
     raise ValueError(f"请填写该类护石的{label}名称，可使用中文、英文或日文。")
 

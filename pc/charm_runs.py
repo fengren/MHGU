@@ -16,6 +16,10 @@ class BusyError(RuntimeError):
     """A run is already active."""
 
 
+class _DispatchError(RuntimeError):
+    """A message shown when a countdown cannot be sent to the board."""
+
+
 @dataclass
 class Run:
     plan: Plan
@@ -107,8 +111,10 @@ class Runs:
             }.get(str(exc), "ESP32 拒绝了操作。")
         except OSError:
             state, message = "error", "ESP32 串口无响应。请检查连接后重新开始。"
-        except RuntimeError as exc:
+        except _DispatchError as exc:
             state, message = "error", str(exc)
+        except RuntimeError:
+            state, message = "error", "未能确认手柄动作完成。请检查设备连接和游戏画面。"
         finally:
             if client is not None:
                 client.close()
@@ -123,14 +129,14 @@ class Runs:
                 raise RunInterrupted()
             remaining = run.deadline - time.monotonic()
             if abs(time.time() - run.wall_started - (time.monotonic() - run.started)) > 2:
-                raise RuntimeError("检测到系统休眠或时钟变化，本轮未发送按键。")
+                raise _DispatchError("检测到系统休眠或时钟变化，本轮未发送按键。")
             if checked and remaining <= BOARD_LEAD:
                 if remaining < 0.15:
-                    raise RuntimeError("倒计时未能及时交给 ESP32，本轮未发送按键。")
+                    raise _DispatchError("倒计时未能及时交给 ESP32，本轮未发送按键。")
                 return [{"wait_ms": round(remaining * 1000)}, {"button": "A", "hold_ms": 80}]
             status = client.request("STATUS")
             if status.get("streaming") is not True:
-                raise RuntimeError("Switch 2 尚未连接，或手柄连接已断开。")
+                raise _DispatchError("Switch 2 尚未连接，或手柄连接已断开。")
             if status.get("outcome") == "running":
                 raise DeviceError("busy")
             checked = True

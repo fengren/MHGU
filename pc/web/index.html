@@ -25,7 +25,7 @@
       <section class="panel catalog" aria-labelledby="catalog-heading">
         <div class="panel-head">
           <div><p class="eyebrow">01 / 目标</p><h2 id="catalog-heading">护石清单</h2></div>
-          <a id="source" class="source" target="_blank" rel="noreferrer" hidden>查看源表 ↗</a>
+          <a id="source" class="source" target="_blank" rel="noreferrer" hidden>查看日文源表 ↗</a>
         </div>
         <div class="filters">
           <label><span class="sr-only">搜索护石</span><input id="search" type="search" placeholder="搜索技能、孔位或帧号"></label>
@@ -86,7 +86,7 @@
       <button id="lookup-close" type="button" class="secondary">关闭</button>
     </div>
     <p class="hint">记录存档确认页等了多久才按 A。读档后沿固定路线炼金，录入这一批结果中按游戏顺序显示的第一颗护石。</p>
-    <form id="lookup-form">
+    <form id="lookup-form" novalidate>
       <fieldset id="lookup-fields" disabled aria-label="实测炼金结果">
         <div class="fields">
           <label>这轮等待（秒）<input id="lookup-wait" type="number" min="0" max="2592000" step="0.001" required autofocus></label>
