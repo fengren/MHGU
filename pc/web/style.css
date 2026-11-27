@@ -57,8 +57,24 @@ fieldset { margin: 0 18px; border: 0; padding: 0; min-width: 0; }
 legend, .port-label { font-size: .86rem; font-weight: 760; margin-bottom: 4px; }
 .hint { color: var(--muted); font-size: .82rem; line-height: 1.5; margin: 0 0 8px; }
 .fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
-.fields label { font-size: .8rem; min-width: 0; }
-.fields input { display: block; margin-top: 3px; }
+.fields label, .skill-fields label { font-size: .8rem; min-width: 0; }
+.fields input, .fields select, .skill-fields input { display: block; margin-top: 3px; }
+.calibration-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-bottom: 8px; }
+.calibration-entry .hint { margin: 0; flex: 1 1 10em; }
+.calibration-entry button { font-size: .82rem; }
+#lookup { width: min(520px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+#lookup::backdrop { background: rgb(25 58 54 / .5); }
+.lookup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lookup-head h2 { font-size: 1.2rem; }
+#lookup-fields { margin: 0; display: grid; gap: 10px; }
+#lookup-fields button[type=submit] { justify-self: start; }
+.skill-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 7px 10px; }
+.lookup-range summary { cursor: pointer; color: var(--green); font-size: .82rem; font-weight: 700; }
+.lookup-range .fields { padding-top: 6px; }
+#lookup-status { margin: 8px 0 0; }
+#lookup-status[data-error="true"] { color: var(--danger); }
+#lookup-results { list-style: none; margin: 7px 0 0; padding: 3px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: 6px; max-height: 12rem; overflow: auto; }
+#lookup-results button { width: 100%; font-size: .82rem; }
 .port-label { display: block; margin-top: 12px; }
 .port-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin-bottom: 4px; }
 button:not(.target) { border: 1px solid transparent; border-radius: 6px; padding: 7px 11px; cursor: pointer; min-height: 38px; font-weight: 720; background: var(--green); color: white; }

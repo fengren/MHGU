@@ -1,3 +1,5 @@
+import {initCalibration} from "./calibration.js";
+
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("zh-CN");
 const activeStates = new Set(["waiting", "executing", "stopping"]);
@@ -237,6 +239,18 @@ $("start").addEventListener("click", () => action("run", {
   charm_id: state.target.id, port: $("port").value, calibration: calibration(), confirmed: true,
 }));
 $("stop").addEventListener("click", () => action("stop", {}));
+
+initCalibration({
+  request: api,
+  currentWait: () => $("reference-wait").value,
+  apply: (frame, wait) => {
+    if ($("settings").disabled) return false;
+    $("reference-frame").value = frame;
+    $("reference-wait").value = wait;
+    updatePlan();
+    return true;
+  },
+});
 
 api("charms").then(result => {
   state.charms = result.charms;

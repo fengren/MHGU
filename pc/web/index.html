@@ -48,7 +48,10 @@
         </div>
         <fieldset id="settings">
           <legend>实测基准</legend>
-          <p class="hint">填入同一存档确认页、同一炼金路线测得的帧号和等待时间。</p>
+          <div class="calibration-entry">
+            <p class="hint">用同一次试跑的帧号和等待时间做基准。</p>
+            <button id="lookup-open" type="button" class="secondary" aria-haspopup="dialog">用炼金结果反查</button>
+          </div>
           <div class="fields">
             <label>基准帧<input id="reference-frame" type="number" min="0" step="1" placeholder="如 1717"></label>
             <label>基准等待（秒）<input id="reference-wait" type="number" min="0" step="0.001" placeholder="如 2.000"></label>
@@ -77,5 +80,41 @@
     </div>
     <footer>帧号、源表时间和命中帧数来自 apmnnn/mhxx-rng；实际时序以本机校准为准。</footer>
   </main>
+  <dialog id="lookup" aria-labelledby="lookup-title">
+    <div class="lookup-head">
+      <h2 id="lookup-title">用炼金结果反查基准</h2>
+      <button id="lookup-close" type="button" class="secondary">关闭</button>
+    </div>
+    <p class="hint">记录存档确认页等了多久才按 A。读档后沿固定路线炼金，录入这一批结果中按游戏顺序显示的第一颗护石。</p>
+    <form id="lookup-form">
+      <fieldset id="lookup-fields" disabled aria-label="实测炼金结果">
+        <div class="fields">
+          <label>这轮等待（秒）<input id="lookup-wait" type="number" min="0" max="2592000" step="0.001" required autofocus></label>
+          <label>炼出的护石种类<select id="lookup-kind" required></select></label>
+        </div>
+        <div class="skill-fields">
+          <label>第一技能<input id="lookup-skill1" list="lookup-skill1-options" maxlength="60" autocomplete="off" required></label>
+          <label>第一技能点数<input id="lookup-points1" type="number" min="1" max="20" required></label>
+          <label>第二技能<input id="lookup-skill2" list="lookup-skill2-options" maxlength="60" autocomplete="off" placeholder="没有则留空"></label>
+          <label>第二技能点数<input id="lookup-points2" type="number" min="1" max="20" disabled></label>
+        </div>
+        <datalist id="lookup-skill1-options"></datalist>
+        <datalist id="lookup-skill2-options"></datalist>
+        <div class="fields">
+          <label>孔位<select id="lookup-slots" required><option value="">请选择</option><option value="0">0 孔</option><option value="1">1 孔</option><option value="2">2 孔</option><option value="3">3 孔</option></select></label>
+        </div>
+        <details class="lookup-range">
+          <summary>调整搜索范围</summary>
+          <div class="fields">
+            <label>起始帧<input id="lookup-first" type="number" min="0" step="1" value="0" required></label>
+            <label>结束帧<input id="lookup-last" type="number" min="0" step="1" value="10000" required></label>
+          </div>
+        </details>
+        <button type="submit">查找基准帧</button>
+      </fieldset>
+    </form>
+    <p id="lookup-status" class="hint" role="status"></p>
+    <ul id="lookup-results" aria-label="候选基准帧" hidden></ul>
+  </dialog>
 </body>
 </html>

@@ -70,10 +70,12 @@ idf.py -C firmware -B build -p "$PORT" flash
 打开 <http://127.0.0.1:8765>。如果某块板的 UART 口没被识别，可以用 `--serial-port /dev/cu.usbserial-0001` 指定实际设备。页面只监听本机，不需要浏览器串口权限。
 
 1. 从清单选择目标。清单保留 [apmnnn/mhxx-rng 的原始护石表](https://github.com/apmnnn/mhxx-rng/blob/main/docs/charms.md)的技能、孔位、帧号、源表时间和命中帧数。本地副本及其 MIT 许可放在 [pc/data](pc/data)，版本见 [charms-revision.txt](pc/data/charms-revision.txt)。
-2. 按照上游的[标题画面等待法](https://github.com/apmnnn/mhxx-rng#%E3%82%B9%E3%83%8A%E3%82%A4%E3%83%97%E5%85%A5%E9%96%802)做校准。记录你从选中存档到按 A 开始读取的等待时间，以及用同一路线完成炼金后查出的参考帧。页面按「基准等待 +（目标帧 − 基准帧）÷ 推进率 + 微调」计算等待。30 帧/秒是上游示例的初始值；MHGU 在 Switch 2 上需要单独实测。
+2. 按照上游的[标题画面等待法](https://github.com/apmnnn/mhxx-rng#%E3%82%B9%E3%83%8A%E3%82%A4%E3%83%97%E5%85%A5%E9%96%802)做一轮校准。记录从选中存档到按 A 读取的等待时间，读档后沿固定路线做玛卡炼金。在「实测基准 → 用炼金结果反查」填入这轮等待和该批结果的第一颗护石。选择匹配的候选帧后，工作台会一起带入帧号和等待时间。如果出现多个候选，可缩小搜索范围或换一轮结果。已知基准也可以手填。页面按「基准等待 +（目标帧 − 基准帧）÷ 推进率 + 微调」计算等待；30 帧/秒是初始值，MHGU 在 Switch 2 上需要实测。
 3. 选择串口并检测。完成 Switch 2 配对后，启动游戏并选中存档，停在下一次按 A 才会读取的确认画面。就位后在页面勾选确认并开始倒计时；计时从点击开始起算，尽量与校准时使用的起点一致。
 4. 倒计时期间保留工作台和游戏在运行，并避免两台设备休眠。Mac 负责长等待并检查手柄状态，ESP32 接手最后约 1.2 秒并按一次 A。可以在页面点停止；倒计时尚未交给 ESP32 时，开发板 BOOT 仍是普通 A 键，请用页面停止或在启动工作台的终端按 Ctrl+C。
 5. 读取后沿校准时的路线手动完成炼金并核对结果。页面的「已发送 A 键」只表示该次按键完成。
+
+反查使用与目标清单同一版本的 mhxx-rng 随机数和炼金数据，默认搜索第 0–10,000 帧，可调整至第 100,000 帧。技能支持中、英、日名称。更新数据时，取 [charms-revision.txt](pc/data/charms-revision.txt) 对应版本的 `mhxx-rng.ipynb`，运行 `python scripts/import_mhxx_calibration.py /path/to/mhxx-rng.ipynb`。
 
 ## 本机测试
 

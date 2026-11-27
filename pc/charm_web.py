@@ -10,6 +10,7 @@ from pathlib import Path
 
 from serial.tools.list_ports import comports
 
+from pc import calibration
 from pc.charm_runs import BusyError, Runs
 from pc.charms import CATALOG, SOURCE, SOURCE_REVISION, calculate_plan
 from pc.controller import DeviceError
@@ -18,6 +19,7 @@ WEB = Path(__file__).with_name("web")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/calibration.js": ("calibration.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
 }
@@ -74,6 +76,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/charms":
             self._json(200, {"source": SOURCE, "revision": SOURCE_REVISION,
                              "charms": [asdict(charm) for charm in CATALOG.values()]})
+        elif self.path == "/api/calibration":
+            self._json(200, calibration.catalog())
         elif self.path == "/api/ports":
             self._json(200, {"ports": [{"device": name, "description": label}
                                        for name, label in sorted(self.server.ports().items())]})
@@ -118,6 +122,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             elif self.path == "/api/plan":
                 plan = calculate_plan(payload.get("charm_id"), payload.get("calibration"))
                 self._json(200, {"delay_ms": plan.delay_ms})
+            elif self.path == "/api/calibration/search":
+                self._json(200, calibration.search(payload))
             elif self.path == "/api/run":
                 if payload.get("confirmed") is not True:
                     raise ValueError("请先确认 Switch 2 停在存档确认页。")
