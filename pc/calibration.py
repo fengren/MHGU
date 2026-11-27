@@ -14,10 +14,10 @@ from pc.charms import DATA, SKILLS
 
 TABLES = json.loads((DATA / "mhxx-calibration.json").read_text(encoding="utf-8"))
 KINDS = {
-    "weathered": "风化（稀有度 8–10）",
-    "timeworn": "陈旧（稀有度 5–7）",
-    "shining": "发光（稀有度 3–4）",
-    "mystery": "谜之（稀有度 1–2）",
+    "weathered": ("风化", "8–10"),
+    "timeworn": ("陈旧", "5–7"),
+    "shining": ("发光", "3–4"),
+    "mystery": ("谜之", "1–2"),
 }
 MAX_FRAME = 100_000
 RESULT_LIMIT = 30
@@ -32,10 +32,10 @@ def catalog() -> dict:
     return {
         "max_frame": MAX_FRAME,
         "kinds": [
-            {"id": kind, "name": name,
+            {"id": kind, "name": f"{category}（稀有度 {rarity}）",
              "first": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["first"]],
              "second": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["second"]]}
-            for kind, name in KINDS.items()
+            for kind, (category, rarity) in KINDS.items()
         ],
     }
 
@@ -118,4 +118,8 @@ def search(payload: dict) -> dict:
         count += 1
         if len(frames) < RESULT_LIMIT:
             frames.append(frame)
-    return {"frames": frames, "count": count}
+    skills = f"{_display_skill(first_id)}{points1}"
+    if skill2 is not None:
+        skills += f" {_display_skill(second_table[skill2][0])}{points2}"
+    return {"frames": frames, "count": count,
+            "observed": {"category": KINDS[kind][0], "skills": skills, "slots": slots}}

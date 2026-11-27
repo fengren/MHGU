@@ -62,6 +62,14 @@ legend, .port-label { font-size: .86rem; font-weight: 760; margin-bottom: 4px; }
 .calibration-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-bottom: 8px; }
 .calibration-entry .hint { margin: 0; flex: 1 1 10em; }
 .calibration-entry button { font-size: .82rem; }
+.calibration-compare { padding: 8px 10px; border-left: 3px solid var(--green); background: var(--mint); color: var(--ink); }
+.calibration-details { border-top: 1px solid var(--line); padding: 7px 0; }
+.calibration-details summary { cursor: pointer; color: var(--green); font-size: .82rem; font-weight: 700; }
+.calibration-details .fields, #history-note { margin: 7px 0 0; }
+.history-list { display: grid; gap: 7px; margin: 6px 0 0; padding: 0 3px; list-style: none; max-height: 18rem; overflow: auto; }
+.history-list li { border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: .82rem; }
+.history-list p { margin: 4px 0 0; color: var(--muted); line-height: 1.4; }
+.history-list button { margin-top: 6px; }
 #lookup { width: min(520px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 #lookup::backdrop { background: rgb(25 58 54 / .5); }
 .lookup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -75,6 +83,7 @@ legend, .port-label { font-size: .86rem; font-weight: 760; margin-bottom: 4px; }
 #lookup-status[data-error="true"] { color: var(--danger); }
 #lookup-results { list-style: none; margin: 7px 0 0; padding: 3px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: 6px; max-height: 12rem; overflow: auto; }
 #lookup-results button { width: 100%; font-size: .82rem; }
+#lookup-save-unresolved { margin-top: 8px; font-size: .82rem; }
 .port-label { display: block; margin-top: 12px; }
 .port-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin-bottom: 4px; }
 button:not(.target) { border: 1px solid transparent; border-radius: 6px; padding: 7px 11px; cursor: pointer; min-height: 38px; font-weight: 720; background: var(--green); color: white; }

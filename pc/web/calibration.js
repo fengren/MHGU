@@ -1,8 +1,8 @@
-export function initCalibration({request, currentWait, apply}) {
+export function initCalibration({request, currentTarget, save}) {
   const el = name => document.getElementById("lookup-" + name);
   const dialog = document.getElementById("lookup");
   const number = new Intl.NumberFormat("zh-CN");
-  let catalog;
+  let catalog, measurement;
 
   function feedback(message, error = false) {
     el("status").dataset.error = error;
@@ -20,12 +20,29 @@ export function initCalibration({request, currentWait, apply}) {
   }
 
   function clearResults() {
+    measurement = null;
     el("results").replaceChildren();
     el("results").hidden = true;
+    el("save-unresolved").hidden = true;
+  }
+
+  function saveRound(frame) {
+    if (!measurement) return;
+    try {
+      save({...measurement, frame});
+      el("form").reset();
+      skillOptions();
+      el("form").dispatchEvent(new Event("input"));
+      dialog.close();
+    } catch (error) {
+      feedback(error.message, true);
+    }
   }
 
   el("open").addEventListener("click", async () => {
-    if (!el("wait").value) el("wait").value = currentWait();
+    const target = currentTarget();
+    el("target").textContent = target ? "对比目标：" + target.skills + " · " + target.slots +
+      " 孔 · 第 " + number.format(target.frame) + " 帧" : "尚未选择目标，保存后可选护石再对比。";
     dialog.showModal();
     if (catalog || el("form").getAttribute("aria-busy") === "true") return;
     el("form").setAttribute("aria-busy", "true");
@@ -45,6 +62,7 @@ export function initCalibration({request, currentWait, apply}) {
     }
   });
   el("close").addEventListener("click", () => dialog.close());
+  el("save-unresolved").addEventListener("click", () => saveRound(null));
   el("kind").addEventListener("change", skillOptions);
   el("form").addEventListener("input", () => {
     clearResults();
@@ -67,7 +85,7 @@ export function initCalibration({request, currentWait, apply}) {
       invalid.focus();
       return;
     }
-    const wait = el("wait").value;
+    const wait = Math.round(el("wait").valueAsNumber * 1000);
     const skill2 = el("skill2").value.trim();
     const search = {
       kind: el("kind").value,
@@ -82,12 +100,14 @@ export function initCalibration({request, currentWait, apply}) {
     el("fields").disabled = true;
     feedback("正在匹配炼金结果…");
     try {
-      const {frames, count} = await request("calibration/search", search);
+      const {frames, count, observed} = await request("calibration/search", search);
+      measurement = {observed, wait_ms: wait, candidate_count: count};
+      el("save-unresolved").hidden = false;
       if (!count) {
         feedback("这段范围内没有匹配。请核对护石种类、技能顺序和孔位，或扩大搜索范围。");
         return;
       }
-      feedback(count === 1 ? "找到 1 个候选帧，确认后可带入基准。" :
+      feedback(count === 1 ? "找到 1 个候选帧。采用该帧会保存本轮结果，并更新等待建议。" :
         "找到 " + number.format(count) + " 个候选帧。" +
         (count > frames.length ? "这里只显示前 " + frames.length + " 个。" : "") +
         "无法判断是哪一帧时，请缩小范围或换一轮炼金结果。");
@@ -97,10 +117,7 @@ export function initCalibration({request, currentWait, apply}) {
         button.type = "button";
         button.className = "secondary";
         button.textContent = "采用第 " + number.format(frame) + " 帧";
-        button.addEventListener("click", () => {
-          if (apply(frame, wait)) dialog.close();
-          else feedback("请等当前工作台操作结束后再带入基准。", true);
-        });
+        button.addEventListener("click", () => saveRound(frame));
         item.append(button);
         el("results").append(item);
       }

@@ -1,4 +1,5 @@
 import {initCalibration} from "./calibration.js";
+import {charmLabel, formatSeconds, initCalibrationHistory} from "./calibration-history.js";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("zh-CN");
@@ -6,7 +7,7 @@ const activeStates = new Set(["waiting", "executing", "stopping"]);
 const state = {
   charms: [], catalogReady: false, target: null, readyPort: "", plan: null,
   run: {state: "idle"}, pending: false, feedback: "", planError: "", revision: 0,
-  dismissed: null, actionVersion: 0,
+  dismissed: null, actionVersion: 0, calibratedFrom: null,
 };
 const calibrationFields = ["reference-frame", "reference-wait", "fps", "offset"];
 let planTimer;
@@ -101,16 +102,42 @@ function renderControls() {
   $("feedback").dataset.error = showRun && state.run.state === "error" || Boolean(state.planError || state.feedback);
   const message = showRun ? state.run.message : "";
   const feedback = state.feedback || message || state.planError || (state.plan === null
-    ? "选择护石并填写实测基准。"
+    ? "选择目标护石并完成校准。"
     : "检测并确认手柄可用，再核对存档确认页。");
   if ($("feedback").textContent !== feedback) $("feedback").textContent = feedback;
+  renderComparison(active);
+}
+
+function renderComparison(active) {
+  const node = $("calibration-compare");
+  const fields = calibration();
+  node.hidden = active || !fields;
+  if (node.hidden) return;
+  const record = state.calibratedFrom;
+  const fromRecord = record?.frame === fields.reference_frame && record.wait_ms === fields.reference_ms;
+  let text = (fromRecord ? "实测：" + charmLabel(record.observed) + " · " : "基准：") +
+    "第 " + number.format(fields.reference_frame) + " 帧 · 等待 " + formatSeconds(fields.reference_ms) + "。";
+  if (state.target) {
+    const frames = state.target.frame - fields.reference_frame;
+    text += frames ? "实测帧比目标" + (frames > 0 ? "早 " : "晚 ") +
+      number.format(Math.abs(frames)) + " 帧。" : "已与目标同帧。";
+    if (state.plan !== null) {
+      const difference = state.plan - fields.reference_ms;
+      text += difference ? "下一轮建议" + (difference > 0 ? "多等 " : "少等 ") +
+        formatSeconds(Math.abs(difference)) + "，即等待 " + formatSeconds(state.plan) + "。"
+        : "下一轮保持等待 " + formatSeconds(state.plan) + "。";
+    }
+  } else {
+    text += "选择目标护石后可计算下一轮等待。";
+  }
+  if (node.textContent !== text) node.textContent = text;
 }
 
 function calibration() {
   if (!calibrationFields.every(id => $(id).value.trim() && $(id).validity.valid)) return null;
   return {
     reference_frame: Number($("reference-frame").value),
-    reference_ms: Number($("reference-wait").value) * 1000,
+    reference_ms: Math.round($("reference-wait").valueAsNumber * 1000),
     fps: Number($("fps").value),
     offset_ms: Number($("offset").value),
   };
@@ -127,9 +154,10 @@ function updatePlan() {
   $("confirmed").checked = false;
   renderControls();
   if (!state.target || !fields) return;
+  const targetId = state.target.id;
   planTimer = setTimeout(async () => {
     try {
-      const result = await api("plan", {charm_id: state.target.id, calibration: fields});
+      const result = await api("plan", {charm_id: targetId, calibration: fields});
       if (revision === state.revision) state.plan = result.delay_ms;
     } catch (error) {
       if (revision === state.revision) state.planError = error.message;
@@ -244,15 +272,35 @@ $("start").addEventListener("click", () => action("run", {
 }));
 $("stop").addEventListener("click", () => action("stop", {}));
 
+function applyRecord(record) {
+  state.calibratedFrom = record;
+  $("reference-frame").value = record.frame;
+  $("reference-wait").value = (record.wait_ms / 1000).toFixed(3);
+  updatePlan();
+}
+
+const history = initCalibrationHistory(record => {
+  if (!$("settings").disabled) applyRecord(record);
+});
 initCalibration({
   request: api,
-  currentWait: () => $("reference-wait").value,
-  apply: (frame, wait) => {
-    if ($("settings").disabled) return false;
-    $("reference-frame").value = frame;
-    $("reference-wait").value = wait;
-    updatePlan();
-    return true;
+  currentTarget: () => state.target,
+  save: observation => {
+    if ($("settings").disabled) throw new Error("请等当前工作台操作结束后再保存记录。");
+    const timingReady = ["fps", "offset"].every(id => $(id).validity.valid && $(id).value !== "");
+    if (observation.frame !== null && !timingReady) {
+      throw new Error("请关闭窗口，在「手动基准与微调」中检查推进率和微调。");
+    }
+    const target = state.target;
+    const record = {
+      ...observation,
+      saved_at: new Date().toISOString(),
+      target: target ? {id: target.id, skills: target.skills, slots: target.slots, frame: target.frame} : null,
+      fps: timingReady ? $("fps").valueAsNumber : null,
+      offset_ms: timingReady ? $("offset").valueAsNumber : null,
+    };
+    history.append(record);
+    if (record.frame !== null) applyRecord(record);
   },
 });
 
@@ -261,6 +309,13 @@ api("charms").then(result => {
   state.catalogReady = true;
   $("source").href = result.source;
   $("source").hidden = false;
+  const record = history.latestConfirmed();
+  if (record) {
+    state.target = state.charms.find(charm => charm.id === record.target?.id) ?? null;
+    $("fps").value = record.fps;
+    $("offset").value = record.offset_ms;
+    applyRecord(record);
+  }
   renderRows();
 }).catch(() => {
   $("results").textContent = "加载护石清单失败，请刷新页面。";

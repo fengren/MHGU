@@ -19,7 +19,7 @@
     <div class="intro">
       <p class="eyebrow">MHGU / 护石狙击</p>
       <h1>护石工作台</h1>
-      <p>选定护石，按实测基准校准时间，让 ESP32 准时确认存档。</p>
+      <p>选定目标，记录每轮炼金结果，校准下一轮的等待时间。</p>
     </div>
     <div class="workspace">
       <section class="panel catalog" aria-labelledby="catalog-heading">
@@ -47,17 +47,26 @@
           <small id="target-details" hidden></small>
         </div>
         <fieldset id="settings">
-          <legend>实测基准</legend>
+          <legend>炼金校准</legend>
           <div class="calibration-entry">
-            <p class="hint">用同一次试跑的帧号和等待时间做基准。</p>
-            <button id="lookup-open" type="button" class="secondary" aria-haspopup="dialog">用炼金结果反查</button>
+            <p class="hint">记录这轮实际等待和炼出的护石，与目标对比。</p>
+            <button id="lookup-open" type="button" aria-haspopup="dialog">录入本轮结果</button>
           </div>
-          <div class="fields">
-            <label>基准帧<input id="reference-frame" type="number" min="0" step="1" placeholder="如 1717"></label>
-            <label>基准等待（秒）<input id="reference-wait" type="number" min="0" step="0.001" placeholder="如 2.000"></label>
-            <label>推进率（帧/秒）<input id="fps" type="number" min="1" max="120" step="0.01" value="30"></label>
-            <label>微调（毫秒）<input id="offset" type="number" min="-60000" max="60000" step="1" value="0"></label>
-          </div>
+          <p id="calibration-compare" class="calibration-compare hint" role="status" hidden></p>
+          <details class="calibration-details">
+            <summary id="history-title">护石生成记录（0）</summary>
+            <p id="history-note" class="hint" role="status">每轮结果保存在当前浏览器。</p>
+            <ol id="history-list" class="history-list" aria-label="护石生成记录"></ol>
+          </details>
+          <details class="calibration-details">
+            <summary>手动基准与微调</summary>
+            <div class="fields">
+              <label>基准帧<input id="reference-frame" type="number" min="0" max="1000000000" step="1"></label>
+              <label>基准等待（秒）<input id="reference-wait" type="number" min="0" max="2592000" step="0.001"></label>
+              <label>推进率（帧/秒）<input id="fps" type="number" min="1" max="120" step="0.01" value="30"></label>
+              <label>微调（毫秒）<input id="offset" type="number" min="-60000" max="60000" step="1" value="0"></label>
+            </div>
+          </details>
           <label class="port-label" for="port">ESP32 串口</label>
           <div class="port-row">
             <select id="port"><option value="">正在扫描…</option></select>
@@ -70,7 +79,7 @@
         <div class="execution">
           <span id="timer-label" class="eyebrow">预计等待</span>
           <output id="timer">—</output>
-          <p id="feedback" class="hint" role="status">选择护石并填写实测基准。</p>
+          <p id="feedback" class="hint" role="status">选择目标护石并完成校准。</p>
           <div class="actions">
             <button id="start" type="button" disabled>开始倒计时</button>
             <button id="stop" type="button" class="secondary stop" disabled>停止</button>
@@ -82,10 +91,11 @@
   </main>
   <dialog id="lookup" aria-labelledby="lookup-title">
     <div class="lookup-head">
-      <h2 id="lookup-title">用炼金结果反查基准</h2>
+      <h2 id="lookup-title">录入本轮炼金结果</h2>
       <button id="lookup-close" type="button" class="secondary">关闭</button>
     </div>
-    <p class="hint">记录存档确认页等了多久才按 A。读档后沿固定路线炼金，录入这一批结果中按游戏顺序显示的第一颗护石。</p>
+    <p id="lookup-target" class="hint"></p>
+    <p class="hint">每轮先退出并重开游戏。记录存档确认页等了多久才按 A，读档后沿固定路线炼金，录入这批结果中的第一颗护石。</p>
     <form id="lookup-form" novalidate>
       <fieldset id="lookup-fields" disabled aria-label="实测炼金结果">
         <div class="fields">
@@ -110,11 +120,12 @@
             <label>结束帧<input id="lookup-last" type="number" min="0" step="1" value="10000" required></label>
           </div>
         </details>
-        <button type="submit">查找基准帧</button>
+        <button type="submit">查找实测帧</button>
       </fieldset>
     </form>
     <p id="lookup-status" class="hint" role="status"></p>
     <ul id="lookup-results" aria-label="候选基准帧" hidden></ul>
+    <button id="lookup-save-unresolved" type="button" class="secondary" hidden>只保存记录，暂不校准</button>
   </dialog>
 </body>
 </html>
