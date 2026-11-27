@@ -14,7 +14,7 @@ uv pip install -r requirements.txt
 
 没有 uv 时，用 Python 3.11+ 执行 `python3 -m venv .venv` 和 `.venv/bin/python -m pip install -r requirements.txt`。
 
-用可传输数据的 USB 线连接开发板上标有 **UART** 的接口。确认插拔时出现和消失的设备，再使用对应的 `/dev/cu.*` 名称。原生 USB 接口输出固件日志；UART 接口接收下面的主控命令。
+用可传输数据的 USB 线连接开发板上标有 **COM**（部分板子标为 **UART**）的接口。确认插拔时出现和消失的设备，再使用对应的 `/dev/cu.*` 名称。串口控制固件通过这个接口接收命令，并输出日志和应答；原生 **USB** 口可以留空。
 
 ## 2. 验证原版手柄
 
@@ -36,7 +36,7 @@ idf.py -C firmware -B build -p "$PORT" flash
 .venv/bin/python -m pc.controller --port "$PORT" status
 ~~~
 
-待 `streaming` 为 `true`。若 Switch 2 提示按 L+R 选择手柄，在该页执行 `press L_R --confirm-screen`。在手柄测试页面验证 A、方向键和摇杆：
+未配对时，收到 `ok: true` 且 `connected`、`streaming` 均为 `false`，表示串口已通，手柄尚未连接。接上 Switch 2 后，在「手柄 → 更改握法/顺序」完成配对并等待 `streaming` 变为 `true`。若 Switch 2 提示按 L+R 选择手柄，在该页执行 `press L_R --confirm-screen`。在手柄测试页面验证 A、方向键和摇杆：
 
 ~~~sh
 .venv/bin/python -m pc.controller --port "$PORT" press A --confirm-screen
@@ -61,7 +61,7 @@ idf.py -C firmware -B build -p "$PORT" flash
 
 ## 护石工作台
 
-串口版固件烧录并完成手柄配对后，在仓库根目录运行：
+串口版固件烧录后，在仓库根目录运行：
 
 ~~~sh
 .venv/bin/python -m pc.charm_web
@@ -71,7 +71,7 @@ idf.py -C firmware -B build -p "$PORT" flash
 
 1. 从清单选择目标。清单保留 [apmnnn/mhxx-rng 的原始护石表](https://github.com/apmnnn/mhxx-rng/blob/main/docs/charms.md)的技能、孔位、帧号、源表时间和命中帧数。本地副本及其 MIT 许可放在 [pc/data](pc/data)，版本见 [charms-revision.txt](pc/data/charms-revision.txt)。
 2. 按照上游的[标题画面等待法](https://github.com/apmnnn/mhxx-rng#%E3%82%B9%E3%83%8A%E3%82%A4%E3%83%97%E5%85%A5%E9%96%802)做校准。记录你从选中存档到按 A 开始读取的等待时间，以及用同一路线完成炼金后查出的参考帧。页面按「基准等待 +（目标帧 − 基准帧）÷ 推进率 + 微调」计算等待。30 帧/秒是上游示例的初始值；MHGU 在 Switch 2 上需要单独实测。
-3. 选择串口并检测。游戏完成启动后，选中存档，停在下一次按 A 才会读取的确认画面。就位后在页面勾选确认并开始倒计时；计时从点击开始起算，尽量与校准时使用的起点一致。
+3. 选择串口并检测。完成 Switch 2 配对后，启动游戏并选中存档，停在下一次按 A 才会读取的确认画面。就位后在页面勾选确认并开始倒计时；计时从点击开始起算，尽量与校准时使用的起点一致。
 4. 倒计时期间保留工作台和游戏在运行，并避免两台设备休眠。Mac 负责长等待并检查手柄状态，ESP32 接手最后约 1.2 秒并按一次 A。可以在页面点停止；倒计时尚未交给 ESP32 时，开发板 BOOT 仍是普通 A 键，请用页面停止或在启动工作台的终端按 Ctrl+C。
 5. 读取后沿校准时的路线手动完成炼金并核对结果。页面的「已发送 A 键」只表示该次按键完成。
 

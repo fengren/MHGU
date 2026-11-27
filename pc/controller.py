@@ -35,14 +35,23 @@ class Controller:
             baudrate=115200, timeout=0.1, write_timeout=1, exclusive=True,
         )
         self.serial.port = port
-        self.serial.dtr = False
-        self.serial.rts = False
+        # Keep pyserial's paired DTR/RTS defaults. Clearing them in sequence
+        # pulses EN on the tested WCH bridge and interrupts the BLE connection.
         self.serial.open()
 
     def close(self) -> None:
         self.serial.close()
 
     def request(self, cmd: str, **fields: Any) -> dict[str, Any]:
+        if cmd == "STATUS":
+            try:
+                return self._request(cmd, **fields)
+            except TimeoutError:
+                # A bridge can drop the first request. Only repeat the read-only query.
+                pass
+        return self._request(cmd, **fields)
+
+    def _request(self, cmd: str, **fields: Any) -> dict[str, Any]:
         request_id = self._next_id
         self._next_id = request_id % MAX_ID + 1
         payload = json.dumps({"id": request_id, "cmd": cmd, **fields}, separators=(",", ":"))

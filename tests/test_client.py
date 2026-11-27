@@ -55,6 +55,21 @@ class SerialClientTest(unittest.TestCase):
         worker.join(1)
         self.assertEqual(commands, ["BUTTON", "PING"])
 
+    def test_recovers_when_first_status_request_goes_unanswered(self):
+        def device():
+            first = json.loads(os.read(self.master, 2048))
+            second = json.loads(os.read(self.master, 2048))
+            for request, outcome in ((first, "running"), (second, "idle")):
+                os.write(self.master, json.dumps({
+                    "id": request["id"], "ok": True, "outcome": outcome,
+                }).encode() + b"\n")
+
+        worker = threading.Thread(target=device, daemon=True)
+        worker.start()
+        self.assertEqual(self.client.request("STATUS")["outcome"], "idle")
+        worker.join(1)
+        self.assertFalse(worker.is_alive())
+
     def test_preserves_device_error(self):
         def device():
             request = json.loads(os.read(self.master, 2048))

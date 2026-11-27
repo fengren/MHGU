@@ -4,6 +4,7 @@
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
+#include "driver/uart_vfs.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -18,7 +19,7 @@ namespace {
 using namespace mhgu;
 
 constexpr gpio_num_t kBoot = GPIO_NUM_0;
-constexpr uart_port_t kPort = UART_NUM_0; // S3 USB-UART bridge; logs use USB Serial/JTAG.
+constexpr uart_port_t kPort = UART_NUM_0; // S3 USB-UART bridge.
 constexpr int kBaud = 115200;
 constexpr int64_t kBootReleaseMs = 50;
 constexpr int64_t kBootMaxHoldMs = 1000;
@@ -86,8 +87,11 @@ struct Control {
                                outcome_name(run.outcome()).data());
       }
     }
-    if (length > 0 && static_cast<size_t>(length) < sizeof(output))
-      uart_write_bytes(kPort, output, length);
+    if (length > 0 && static_cast<size_t>(length) < sizeof(output)) {
+      // Share the console's write lock with logs so each reply remains one line.
+      std::fwrite(output, 1, length, stdout);
+      std::fflush(stdout);
+    }
   }
 
   void tick() {
@@ -178,7 +182,10 @@ esp_err_t init_serial() {
   ESP_RETURN_ON_ERROR(uart_param_config(kPort, &config), kTag, "UART config failed");
   ESP_RETURN_ON_ERROR(uart_set_pin(kPort, GPIO_NUM_43, GPIO_NUM_44, UART_PIN_NO_CHANGE,
                                   UART_PIN_NO_CHANGE), kTag, "UART pin config failed");
-  return uart_driver_install(kPort, 4096, 0, 0, nullptr, 0);
+  ESP_RETURN_ON_ERROR(uart_driver_install(kPort, 4096, 0, 0, nullptr, 0), kTag,
+                      "UART driver install failed");
+  uart_vfs_dev_use_driver(kPort);
+  return ESP_OK;
 }
 } // namespace
 

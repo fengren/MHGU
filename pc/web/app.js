@@ -149,7 +149,7 @@ async function scanPorts() {
     if (ports.some(entry => entry.device === previous)) $("port").value = previous;
     else if (ports.length === 1) $("port").value = ports[0].device;
     device(ports.length ? "设备未检测" : "设备未连接", false, ports.length
-      ? "检测前请确认 ESP32 已和 Switch 2 配对。" : "接上 ESP32 的 UART 数据线后刷新。");
+      ? "可以先检测 ESP32 串口，配对 Switch 2 后即可开始。" : "接上 ESP32 的 COM（UART）数据线后刷新。");
   } catch (error) {
     device("扫描失败", false, error.message);
   }
