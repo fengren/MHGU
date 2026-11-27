@@ -7,6 +7,7 @@ import sys
 import time
 from contextlib import suppress
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 import serial
@@ -19,6 +20,10 @@ BUTTONS = ("A", "B", "X", "Y", "UP", "DOWN", "LEFT", "RIGHT", "L", "R", "L_R")
 
 class DeviceError(RuntimeError):
     """The ESP32 rejected a command."""
+
+
+class RunInterrupted(RuntimeError):
+    """The run was cancelled before dispatch or confirmed stopped by the ESP32."""
 
 
 class Controller:
@@ -70,8 +75,10 @@ class Controller:
             return reply
         raise TimeoutError(f"{cmd}: ESP32 did not respond")
 
-    def run(self, cmd: str, **fields: Any) -> dict[str, Any]:
+    def run(self, cmd: str, *, cancel: Event | None = None, **fields: Any) -> dict[str, Any]:
         """Wait for a terminal outcome; the ESP32 owns all input timing."""
+        if cancel is not None and cancel.is_set():
+            raise RunInterrupted("input run cancelled before dispatch")
         may_be_running = True
         try:
             try:
@@ -87,12 +94,21 @@ class Controller:
                 outcome = reply.get("outcome")
                 if outcome in ("done", "stopped", "disconnected", "timed_out"):
                     may_be_running = False
+                    if outcome == "stopped":
+                        raise RunInterrupted("input run stopped")
                     if outcome != "done":
                         raise RuntimeError(f"input run ended: {outcome}")
                     return reply
                 if outcome != "running":
                     raise RuntimeError(f"invalid run outcome: {outcome!r}")
-                time.sleep(0.2)
+                if cancel is None:
+                    time.sleep(0.2)
+                elif cancel.wait(0.2):
+                    reply = self.request("STOP")
+                    if reply.get("run_id") != run_id or reply.get("outcome") != "stopped":
+                        raise RuntimeError("ESP32 did not confirm stop")
+                    may_be_running = False
+                    raise RunInterrupted("input run stopped")
                 reply = self.request("PING")
             raise TimeoutError("input run exceeded 32 seconds")
         finally:

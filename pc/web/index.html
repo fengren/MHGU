@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>护石工作台 · MHGU</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap top">
+      <a class="brand" href="/"><img src="/mark.svg" width="30" height="30" alt=""> MHGU <span>本机工具</span></a>
+      <span id="device-badge" class="badge">设备未检测</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow">MHGU / 护石狙击</p>
+      <h1>护石工作台</h1>
+      <p>选定护石，按实测基准校准时间，让 ESP32 准时确认存档。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel catalog" aria-labelledby="catalog-heading">
+        <div class="panel-head">
+          <div><p class="eyebrow">01 / 目标</p><h2 id="catalog-heading">护石清单</h2></div>
+          <a id="source" class="source" target="_blank" rel="noreferrer" hidden>查看源表 ↗</a>
+        </div>
+        <div class="filters">
+          <label><span class="sr-only">搜索护石</span><input id="search" type="search" placeholder="搜索技能、孔位或帧号"></label>
+          <label><span class="sr-only">护石种类</span><select id="kind"><option value="">全部种类</option><option value="weathered">风化</option><option value="timeworn">陈旧</option><option value="shining">发光</option></select></label>
+        </div>
+        <p id="results" class="results" role="status">正在加载护石…</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">护石 / 技能</th><th scope="col">孔位</th><th scope="col">目标帧</th><th scope="col">源表时间</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel setup" aria-labelledby="setup-heading">
+        <div class="panel-head"><div><p class="eyebrow">02 / 执行</p><h2 id="setup-heading">校准与执行</h2></div></div>
+        <div class="summary">
+          <span>当前目标</span>
+          <strong id="selection">从左侧选择护石</strong>
+          <small id="target-details" hidden></small>
+        </div>
+        <fieldset id="settings">
+          <legend>实测基准</legend>
+          <p class="hint">填入同一存档确认页、同一炼金路线测得的帧号和等待时间。</p>
+          <div class="fields">
+            <label>基准帧<input id="reference-frame" type="number" min="0" step="1" placeholder="如 1717"></label>
+            <label>基准等待（秒）<input id="reference-wait" type="number" min="0" step="0.001" placeholder="如 2.000"></label>
+            <label>推进率（帧/秒）<input id="fps" type="number" min="1" max="120" step="0.01" value="30"></label>
+            <label>微调（毫秒）<input id="offset" type="number" min="-60000" max="60000" step="1" value="0"></label>
+          </div>
+          <label class="port-label" for="port">ESP32 串口</label>
+          <div class="port-row">
+            <select id="port"><option value="">正在扫描…</option></select>
+            <button id="rescan" type="button" class="secondary">刷新</button>
+            <button id="check" type="button" class="secondary">检测</button>
+          </div>
+          <p id="device-help" class="hint" role="status">用数据线连接 ESP32 的 UART 接口。</p>
+          <label class="confirm"><input id="confirmed" type="checkbox"> Switch 2 已停在选中存档后、按 A 即读取的确认页</label>
+        </fieldset>
+        <div class="execution">
+          <span id="timer-label" class="eyebrow">预计等待</span>
+          <output id="timer">—</output>
+          <p id="feedback" class="hint" role="status">选择护石并填写实测基准。</p>
+          <div class="actions">
+            <button id="start" type="button" disabled>开始倒计时</button>
+            <button id="stop" type="button" class="secondary stop" disabled>停止</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer>帧号、源表时间和命中帧数来自 apmnnn/mhxx-rng；实际时序以本机校准为准。</footer>
+  </main>
+</body>
+</html>
