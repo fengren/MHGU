@@ -1,10 +1,10 @@
 :root {
   color-scheme: light;
-  --paper: #f4f2eb;
-  --surface: #fffefa;
+  --workspace: #e9eef1;
+  --surface: #fff;
   --ink: #1f2c27;
   --muted: #53645c;
-  --line: #dedfd3;
+  --line: #d5dfe3;
   --green: #193a36;
   --mint: #e5eee7;
   --gold: #f4ce79;
@@ -14,7 +14,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--paper); color: var(--ink); }
+body { margin: 0; background: var(--workspace); color: var(--ink); }
 .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
 .masthead { background: var(--green); color: white; border-bottom: 3px solid var(--gold); }
 .top { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -43,7 +43,7 @@ table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-
 th, td { padding: 8px 12px; text-align: left; border-top: 1px solid var(--line); }
 th:first-child, td:first-child { padding-left: 18px; }
 th:last-child, td:last-child { padding-right: 18px; }
-th { position: sticky; top: 0; z-index: 1; background: #eeefe7; font-weight: 700; color: var(--green); font-size: .79rem; white-space: nowrap; }
+th { position: sticky; top: 0; z-index: 1; background: #eef3f5; font-weight: 700; color: var(--green); font-size: .79rem; white-space: nowrap; }
 td { white-space: nowrap; font-size: .85rem; }
 td:first-child { white-space: normal; }
 tbody tr[data-selected="true"] td { background: var(--mint); }
@@ -51,7 +51,7 @@ tbody tr:hover td { background: #eef3ea; }
 .target { display: inline-block; width: 100%; text-align: left; border: 0; padding: 1px 2px; color: var(--ink); background: none; font-weight: 700; cursor: pointer; }
 .target small { display: block; color: var(--muted); font-size: .75rem; font-weight: 500; margin-top: 3px; }
 .target[aria-pressed="true"] { color: #155648; }
-.summary { margin: 0 18px 14px; display: grid; gap: 4px; padding: 10px 12px; background: var(--mint); border-left: 3px solid #2b6657; border-radius: 4px; }
+.summary { margin: 0 18px 14px; display: grid; gap: 4px; padding: 10px 12px; background: var(--mint); border: 1px solid #c7dacf; border-radius: 6px; }
 .summary span, .summary small { color: var(--muted); font-size: .82rem; }
 fieldset { margin: 0 18px; border: 0; padding: 0; min-width: 0; }
 legend, .port-label { font-size: .86rem; font-weight: 760; margin-bottom: 4px; }
