@@ -1,0 +1,6 @@
+[
+  {"button": "LEFT", "hold_ms": 100},
+  {"wait_ms": 250},
+  {"button": "RIGHT", "hold_ms": 100},
+  {"stick": "LEFT", "x": 40, "y": 0, "hold_ms": 150}
+]

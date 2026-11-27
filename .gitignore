@@ -1,0 +1,10 @@
+.tooling/
+.venv/
+__pycache__/
+.DS_Store
+/build/
+/build-baseline/
+firmware/build*/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
