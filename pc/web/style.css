@@ -62,7 +62,7 @@ legend, .port-label { font-size: .86rem; font-weight: 760; margin-bottom: 4px; }
 .calibration-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-bottom: 8px; }
 .calibration-entry .hint { margin: 0; flex: 1 1 10em; }
 .calibration-entry button { font-size: .82rem; }
-.calibration-compare { padding: 8px 10px; border-left: 3px solid var(--green); background: var(--mint); color: var(--ink); }
+.calibration-compare { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--mint); color: var(--ink); }
 .calibration-details { border-top: 1px solid var(--line); padding: 7px 0; }
 .calibration-details summary { cursor: pointer; color: var(--green); font-size: .82rem; font-weight: 700; }
 .calibration-details .fields, #history-note { margin: 7px 0 0; }
