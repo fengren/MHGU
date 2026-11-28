@@ -19,7 +19,7 @@
     <div class="intro">
       <p class="eyebrow">MHGU / 护石狙击</p>
       <h1>护石工作台</h1>
-      <p>选定目标，记录每轮炼金结果，校准下一轮的等待时间。</p>
+      <p>选择目标，记录实测护石，再由 ESP32 按调整后的等待执行炼金。</p>
     </div>
     <div class="workspace">
       <section class="panel catalog" aria-labelledby="catalog-heading">
@@ -40,33 +40,13 @@
         </div>
       </section>
       <section class="panel setup" aria-labelledby="setup-heading">
-        <div class="panel-head"><div><p class="eyebrow">02 / 执行</p><h2 id="setup-heading">校准与执行</h2></div></div>
+        <div class="panel-head"><div><p class="eyebrow">02 / 执行</p><h2 id="setup-heading">自动炼金</h2></div></div>
         <div class="summary">
           <span>当前目标</span>
           <strong id="selection">从左侧选择护石</strong>
           <small id="target-details" hidden></small>
         </div>
-        <fieldset id="settings">
-          <legend>炼金校准</legend>
-          <div class="calibration-entry">
-            <p class="hint">记录这轮实际等待和炼出的护石，与目标对比。</p>
-            <button id="lookup-open" type="button" aria-haspopup="dialog">录入本轮结果</button>
-          </div>
-          <p id="calibration-compare" class="calibration-compare hint" role="status" hidden></p>
-          <details class="calibration-details">
-            <summary id="history-title">护石生成记录（0）</summary>
-            <p id="history-note" class="hint" role="status">每轮结果保存在当前浏览器。</p>
-            <ol id="history-list" class="history-list" aria-label="护石生成记录"></ol>
-          </details>
-          <details class="calibration-details">
-            <summary>手动基准与微调</summary>
-            <div class="fields">
-              <label>基准帧<input id="reference-frame" type="number" min="0" max="1000000000" step="1"></label>
-              <label>基准等待（秒）<input id="reference-wait" type="number" min="0" max="2592000" step="0.001"></label>
-              <label>推进率（帧/秒）<input id="fps" type="number" min="1" max="120" step="0.01" value="30"></label>
-              <label>微调（毫秒）<input id="offset" type="number" min="-60000" max="60000" step="1" value="0"></label>
-            </div>
-          </details>
+        <fieldset id="settings" aria-label="炼金设置">
           <label class="port-label" for="port">ESP32 串口</label>
           <div class="port-row">
             <select id="port"><option value="">正在扫描…</option></select>
@@ -74,64 +54,148 @@
             <button id="check" type="button" class="secondary">检测</button>
           </div>
           <p id="device-help" class="hint" role="status">用数据线连接 ESP32 的 UART 接口。</p>
-          <label class="confirm"><input id="confirmed" type="checkbox"> Switch 2 已停在选中存档后、按 A 即读取的确认页</label>
-          <div class="trial-controls">
-            <label>试跑等待（秒）<input id="trial-wait" type="number" min="2" max="60" step="0.001" value="3.000"></label>
-            <button id="trial-start" type="button" class="secondary" disabled>开始定时试跑</button>
+          <div class="route-controls">
+            <p id="route-start-screen" class="hint">游戏已关闭时，在 Switch 主界面选中游戏图标再开始。</p>
+            <p id="route-retry-screen" class="hint">游戏仍在前台时可「退出重试」，放弃本轮未保存的进度。</p>
+            <div class="fields">
+              <label for="route-wait" id="route-wait-label">选人确认等待</label>
+              <div class="wait-unit-row">
+                <input id="route-wait" type="number" min="0" max="900" step="0.001" value="0" required aria-describedby="route-wait-help">
+                <input id="route-wait-frames" type="number" min="0" max="27000" step="1" inputmode="numeric" value="0" required aria-describedby="route-wait-help" hidden>
+                <select id="route-wait-unit" aria-label="选人确认等待单位"><option value="seconds">秒</option><option value="frames">帧</option></select>
+              </div>
+            </div>
+            <p id="route-wait-help" class="hint">对应原脚本的 wait_ms。填 0 会直接确认。</p>
+            <details id="continue-settings" class="continue-settings">
+              <summary>Continue 参数 <span id="continue-summary"></span></summary>
+              <div class="history-fields fields">
+                <label>菜单等待（秒）<input id="continue-wait" type="number" min="0" max="900" step="0.001" value="14.9" required></label>
+                <label>A/B 连按次数<input id="continue-cycles" type="number" min="0" max="10000" step="1" value="0" required></label>
+              </div>
+            </details>
+            <div class="timing-plan">
+              <strong>目标参数</strong>
+              <p id="history-plan" class="hint" role="status"></p>
+              <button id="history-apply" type="button" class="secondary" disabled hidden>恢复自动计算</button>
+            </div>
+            <p id="route-note" class="hint" role="status"></p>
+            <div class="route-actions">
+              <button id="route-start" type="button" aria-describedby="route-start-screen route-note" disabled>开始自动炼金</button>
+              <button id="route-retry" type="button" class="secondary" aria-describedby="route-retry-screen route-note" disabled>退出重试</button>
+            </div>
           </div>
         </fieldset>
         <div class="execution">
-          <span id="timer-label" class="eyebrow">预计等待</span>
-          <output id="timer">—</output>
-          <p id="feedback" class="hint" role="status">选择目标护石并完成校准。</p>
+          <div class="frame-clock" aria-labelledby="frame-heading">
+            <div class="frame-clock-row">
+              <strong id="frame-heading">已用时间</strong>
+              <span class="frame-clock-value" id="elapsed-value">0.0 秒</span>
+            </div>
+            <p id="frame-state" class="hint" role="status">等待开始</p>
+            <div class="frame-clock-row">
+              <span>A/B 连按进度（已开始 / 计划）</span>
+              <span class="frame-clock-value" id="continue-value">—</span>
+            </div>
+            <div class="frame-clock-row">
+              <span>Continue 额外推进（仅 A/B）</span>
+              <span class="frame-clock-value" id="continue-rng-value">—</span>
+            </div>
+            <div class="frame-clock-row">
+              <strong>预估乱数帧</strong>
+              <span class="frame-clock-value"><span id="rng-value">—</span> 帧</span>
+            </div>
+            <p class="hint">A/B 每轮约额外推进 700 帧。预估乱数帧还包含已用时间按每秒 30 帧换算的帧数，以及最后正常进入 Continue 的那次 A（约 700 帧）。实际以护石反查为准。</p>
+          </div>
+          <p id="feedback" class="hint" role="status"></p>
           <div class="actions">
-            <button id="start" type="button" disabled>开始倒计时</button>
             <button id="stop" type="button" class="secondary stop" disabled>停止</button>
           </div>
-          <button id="record-timed-run" type="button" class="secondary" hidden>录入定时结果</button>
         </div>
       </section>
     </div>
-    <footer>帧号、源表时间和命中帧数来自 apmnnn/mhxx-rng；实际时序以本机校准为准。</footer>
-  </main>
-  <dialog id="lookup" aria-labelledby="lookup-title">
-    <div class="lookup-head">
-      <h2 id="lookup-title">录入本轮炼金结果</h2>
-      <button id="lookup-close" type="button" class="secondary">关闭</button>
-    </div>
-    <p id="lookup-target" class="hint"></p>
-    <p class="hint">每轮先退出并重开游戏。记录存档确认页等了多久才按 A，读档后沿固定路线炼金，录入这批结果中的第一颗护石。</p>
-    <form id="lookup-form" novalidate>
-      <fieldset id="lookup-fields" disabled aria-label="实测炼金结果">
-        <div class="fields">
-          <label>这轮等待（秒）<input id="lookup-wait" type="number" min="0" max="2592000" step="0.001" required autofocus></label>
-          <label>炼出的护石种类<select id="lookup-kind" required></select></label>
+    <section class="panel history" aria-labelledby="history-heading">
+      <div class="panel-head">
+        <div><p class="eyebrow">03 / 实测</p><h2 id="history-heading">护石历史</h2></div>
+        <div class="history-actions">
+          <button type="button" id="history-auto-reference" class="secondary" hidden>恢复自动参考</button>
+          <button type="button" id="history-add">录入一轮</button>
+          <button type="button" id="history-clear" class="secondary" disabled>清空记录</button>
         </div>
-        <p id="lookup-wait-source" class="hint" hidden></p>
-        <div class="skill-fields">
-          <label>第一技能<input id="lookup-skill1" list="lookup-skill1-options" maxlength="60" autocomplete="off" required></label>
-          <label>第一技能点数<input id="lookup-points1" type="number" min="1" max="20" required></label>
-          <label>第二技能<input id="lookup-skill2" list="lookup-skill2-options" maxlength="60" autocomplete="off" placeholder="没有则留空"></label>
-          <label>第二技能点数<input id="lookup-points2" type="number" min="1" max="20" disabled></label>
+      </div>
+      <p id="history-status" class="hint history-note" role="status"></p>
+      <div id="history-table" class="table-scroll" hidden>
+        <table>
+          <thead><tr><th scope="col">实际护石</th><th scope="col">对应时间 / 帧</th><th scope="col">距目标（帧）</th><th scope="col">Continue 等待</th><th scope="col">选人等待</th><th scope="col">A/B 次数</th><th scope="col">操作</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <dialog id="history-dialog" aria-labelledby="history-editor-title" aria-describedby="history-editor-intro">
+      <header class="record-header">
+        <h2 id="history-editor-title" tabindex="-1" autofocus>录入一轮</h2>
+        <p id="history-editor-intro" class="hint">记录本轮鉴定出的第一颗护石，用于推算下一轮等待。</p>
+      </header>
+      <form id="history-form">
+        <div class="record-body">
+          <fieldset class="record-section" aria-describedby="history-wait-source">
+            <legend>本轮等待</legend>
+            <div class="record-grid record-waits">
+              <label>Continue 等待 <small>秒</small><input id="history-continue" type="number" inputmode="decimal" min="0" max="900" step="0.001" required></label>
+              <label>选人等待 <small>秒</small><input id="history-wait" type="number" inputmode="decimal" min="0" max="900" step="0.001" required></label>
+              <label>A/B 连按 <small>次</small><input id="history-cycles" type="number" inputmode="numeric" min="0" max="10000" step="1" required></label>
+            </div>
+            <p id="history-wait-source" class="hint"></p>
+          </fieldset>
+          <fieldset class="record-section" id="history-charm">
+            <legend>实际护石</legend>
+            <div class="record-grid record-pair">
+              <label>护石种类<select id="history-kind"><option value="weathered">风化</option><option value="timeworn">陈旧</option><option value="shining">发光</option><option value="mystery">谜之</option></select></label>
+              <label>孔位<select id="history-slots"><option value="0">0 孔</option><option value="1">1 孔</option><option value="2">2 孔</option><option value="3">3 孔</option></select></label>
+            </div>
+            <div class="record-grid record-pair record-skills">
+              <div class="record-grid record-skill">
+                <label>第一技能<input id="history-skill1" type="text" maxlength="60" list="history-skill1-list" placeholder="输入技能名"><datalist id="history-skill1-list"></datalist></label>
+                <label><span class="sr-only">第一技能</span>点数<input id="history-points1" type="number" inputmode="numeric" step="1"></label>
+              </div>
+              <div class="record-grid record-skill">
+                <label>第二技能 <small>选填</small><input id="history-skill2" type="text" maxlength="60" list="history-skill2-list" placeholder="输入技能名"><datalist id="history-skill2-list"></datalist></label>
+                <label><span class="sr-only">第二技能</span>点数<input id="history-points2" type="number" inputmode="numeric" step="1"></label>
+              </div>
+            </div>
+          </fieldset>
+          <section class="record-section" aria-labelledby="history-result-heading">
+            <h3 id="history-result-heading">结果帧 <small>选填</small></h3>
+            <div class="record-grid record-lookup">
+              <label>已知帧号或乱数时间<input id="history-frame" type="text" maxlength="64" placeholder="例如 2147，或 1 分 11 秒 17 帧"></label>
+              <button type="button" class="secondary" id="history-search">反查帧号</button>
+            </div>
+            <label class="history-range">反查范围<select id="history-scope" aria-describedby="history-range-help">
+              <option value="global">全局反查</option><option value="custom">自定义范围</option>
+            </select></label>
+            <fieldset id="history-range" class="history-range" aria-label="自定义反查范围" hidden disabled>
+              <div class="record-grid record-pair">
+                <label>起始帧<input id="history-first" type="number" inputmode="numeric" min="0" step="1" value="0" aria-describedby="history-range-help" required></label>
+                <label>结束帧<input id="history-last" type="number" inputmode="numeric" min="0" step="1" value="10000" aria-describedby="history-range-help" required></label>
+              </div>
+            </fieldset>
+            <p id="history-range-help" class="hint"></p>
+            <label id="history-match" hidden>采用候选帧<select id="history-candidate"></select></label>
+            <div id="history-pages" class="record-actions" hidden>
+              <button type="button" class="secondary" id="history-prev">上一页</button>
+              <button type="button" class="secondary" id="history-next">下一页</button>
+            </div>
+          </section>
         </div>
-        <datalist id="lookup-skill1-options"></datalist>
-        <datalist id="lookup-skill2-options"></datalist>
-        <div class="fields">
-          <label>孔位<select id="lookup-slots" required><option value="">请选择</option><option value="0">0 孔</option><option value="1">1 孔</option><option value="2">2 孔</option><option value="3">3 孔</option></select></label>
-        </div>
-        <details class="lookup-range">
-          <summary>调整搜索范围</summary>
-          <div class="fields">
-            <label>起始帧<input id="lookup-first" type="number" min="0" step="1" value="0" required></label>
-            <label>结束帧<input id="lookup-last" type="number" min="0" step="1" value="10000" required></label>
+        <footer class="record-footer">
+          <p class="hint" role="status" id="history-search-status"></p>
+          <div class="record-actions">
+            <button type="button" class="secondary" id="history-close">取消</button>
+            <button type="submit" id="history-save">保存记录</button>
           </div>
-        </details>
-        <button type="submit">查找实测帧</button>
-      </fieldset>
-    </form>
-    <p id="lookup-status" class="hint" role="status"></p>
-    <ul id="lookup-results" aria-label="候选基准帧" hidden></ul>
-    <button id="lookup-save-unresolved" type="button" class="secondary" hidden>只保存记录，暂不校准</button>
-  </dialog>
+        </footer>
+      </form>
+    </dialog>
+    <footer>护石帧号、源表时间和命中帧数来自 apmnnn/mhxx-rng。</footer>
+  </main>
 </body>
 </html>

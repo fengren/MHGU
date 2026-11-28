@@ -8,7 +8,7 @@
 
 namespace mhgu {
 
-enum class Button { None, A, B, X, Y, Up, Down, Left, Right, L, R, L_R };
+enum class Button { None, A, B, X, Y, Up, Down, Left, Right, L, R, L_R, Plus, Home };
 enum class Stick { None, Left, Right };
 enum class Outcome { Idle, Running, Done, Stopped, Disconnected, TimedOut };
 
@@ -35,6 +35,10 @@ public:
   static constexpr int kMaxRunMs = 30000;
   static constexpr int kLeaseMs = 2000;
 
+  static constexpr bool valid_gap(int ms) {
+    return ms == 0 || (ms >= kMinInputMs && ms <= kMaxHoldMs);
+  }
+
   bool start(std::span<const Step> steps, int64_t now) {
     if (active() || steps.empty() || steps.size() > steps_.size())
       return false;
@@ -42,7 +46,7 @@ public:
     for (auto &step : steps) {
       const bool wait = step.input == Input{};
       if (step.hold_ms < (wait ? 1 : kMinInputMs) || step.hold_ms > kMaxHoldMs ||
-          step.gap_ms < (wait ? 0 : kMinInputMs) || step.gap_ms > kMaxHoldMs)
+          !valid_gap(step.gap_ms))
         return false;
       total += step.hold_ms + step.gap_ms;
     }

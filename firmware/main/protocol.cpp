@@ -69,7 +69,7 @@ Button parse_button(std::string_view name) {
       {"A", Button::A},       {"B", Button::B},         {"X", Button::X},
       {"Y", Button::Y},       {"UP", Button::Up},       {"DOWN", Button::Down},
       {"LEFT", Button::Left}, {"RIGHT", Button::Right}, {"L", Button::L},
-      {"R", Button::R},       {"L_R", Button::L_R},
+      {"R", Button::R},       {"L_R", Button::L_R},    {"PLUS", Button::Plus},
   };
   for (auto [label, value] : buttons)
     if (name == label)
@@ -90,20 +90,52 @@ bool parse_step(const cJSON *node, Step &step, bool single = false) {
 
   step.gap_ms = 60;
   if (auto gap = field(node, "gap_ms");
-      gap && !integer(gap, Sequence::kMinInputMs, Sequence::kMaxHoldMs, step.gap_ms))
+      gap && (!integer(gap, 0, Sequence::kMaxHoldMs, step.gap_ms) ||
+              !Sequence::valid_gap(step.gap_ms)))
     return false;
 
   if (auto button = field(node, "button")) {
     step.input.button = parse_button(string(button));
-    return step.input.button != Button::None && !field(node, "stick") &&
-           !field(node, "x") && !field(node, "y");
+    if (step.input.button == Button::None)
+      return false;
   }
-  const auto stick = string(field(node, "stick"));
+  const auto stick_field = field(node, "stick");
+  if (!stick_field)
+    return step.input.button != Button::None && !field(node, "x") && !field(node, "y");
+  const auto stick = string(stick_field);
   if (single || (stick != "LEFT" && stick != "RIGHT"))
     return false;
   step.input.stick = stick == "LEFT" ? Stick::Left : Stick::Right;
   return integer(field(node, "x"), -100, 100, step.input.x) &&
          integer(field(node, "y"), -100, 100, step.input.y);
+}
+
+bool parse_route(const cJSON *node, RouteConfig &route) {
+  if (!keys(node, {"id", "cmd", "origin", "num_continue", "continue_wait_ms", "wait_ms", "wait_frames"}))
+    return false;
+  const auto origin = string(field(node, "origin"));
+  if (origin == "home")
+    route.origin = RouteOrigin::Home;
+  else if (origin == "continue")
+    route.origin = RouteOrigin::Continue;
+  else if (origin == "confirm")
+    route.origin = RouteOrigin::Confirm;
+  else if (origin == "village")
+    route.origin = RouteOrigin::Village;
+  else if (origin == "retry")
+    route.origin = RouteOrigin::Retry;
+  else
+    return false;
+  if (!integer(field(node, "num_continue"), 0, 10000, route.repeat) ||
+      !integer(field(node, "continue_wait_ms"), 0, 900000, route.continue_wait_ms))
+    return false;
+  const auto ms = field(node, "wait_ms");
+  const bool confirm = route.origin == RouteOrigin::Confirm;
+  if (const auto frames = field(node, "wait_frames"))
+    return !ms && route.origin != RouteOrigin::Village &&
+           integer(frames, confirm ? 2 * RouteConfig::kFramesPerSecond : 0,
+                   RouteConfig::kMaxWaitFrames, route.wait_frames);
+  return integer(ms, confirm ? 2000 : 0, 900000, route.wait_ms);
 }
 
 } // namespace
@@ -136,6 +168,9 @@ Request parse_request(std::string_view line) {
     }
     if (result.count)
       result.kind = Command::Run;
+  } else if (cmd == "RUN_MHXX_ROUTE") {
+    if (parse_route(json.get(), result.route))
+      result.kind = Command::RunMhxxRoute;
   } else if (keys(json.get(), {"id", "cmd"})) {
     if (cmd == "PING")
       result.kind = Command::Ping;

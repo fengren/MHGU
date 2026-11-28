@@ -20,6 +20,18 @@ int main() {
   assert(!run.active());
   assert(run.outcome() == Outcome::Done);
 
+  const Step sprint[] = {
+      {.input = {.button = Button::R, .stick = Stick::Left, .x = -100}, .hold_ms = 800, .gap_ms = 0},
+      {.input = {.button = Button::R}, .hold_ms = 100, .gap_ms = 0},
+      {.input = {.button = Button::R, .stick = Stick::Left, .y = 100}, .hold_ms = 500, .gap_ms = 100},
+  };
+  assert(run.start(sprint, 400));
+  assert(run.update(1199, true) == sprint[0].input);
+  assert(run.update(1200, true) == sprint[1].input);
+  assert(run.update(1300, true) == sprint[2].input);
+  run.stop();
+  assert(run.update(1310, true) == Input{});
+
   assert(run.start(steps, 500));
   run.stop();
   assert(run.update(520, true) == Input{});

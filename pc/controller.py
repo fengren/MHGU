@@ -2,20 +2,22 @@
 
 import argparse
 import json
+import re
 import secrets
 import sys
 import time
 from contextlib import suppress
 from pathlib import Path
 from threading import Event
-from typing import Any
+from typing import Any, Callable
 
 import serial
 from serial.tools.list_ports import comports
 
 MAX_LINE = 2048
 MAX_ID = (1 << 31) - 1
-BUTTONS = ("A", "B", "X", "Y", "UP", "DOWN", "LEFT", "RIGHT", "L", "R", "L_R")
+LEADING_LOG_COLORS = re.compile(rb"^(?:\x1b\[[0-9;]*m)+")
+BUTTONS = ("A", "B", "X", "Y", "UP", "DOWN", "LEFT", "RIGHT", "L", "R", "L_R", "PLUS")
 
 
 class DeviceError(RuntimeError):
@@ -43,15 +45,17 @@ class Controller:
         self.serial.close()
 
     def request(self, cmd: str, **fields: Any) -> dict[str, Any]:
-        if cmd == "STATUS":
+        timeout = 0.55 if cmd == "PING" else 1
+        if cmd in ("STATUS", "PING"):
             try:
-                return self._request(cmd, **fields)
+                return self._request(cmd, response_timeout=timeout, **fields)
             except TimeoutError:
-                # A bridge can drop the first request. Only repeat the read-only query.
+                # Retry an isolated lost status/heartbeat within the board's 2 s lease.
+                # Never repeat a request that dispatches input.
                 pass
-        return self._request(cmd, **fields)
+        return self._request(cmd, response_timeout=timeout, **fields)
 
-    def _request(self, cmd: str, **fields: Any) -> dict[str, Any]:
+    def _request(self, cmd: str, *, response_timeout: float, **fields: Any) -> dict[str, Any]:
         request_id = self._next_id
         self._next_id = request_id % MAX_ID + 1
         payload = json.dumps({"id": request_id, "cmd": cmd, **fields}, separators=(",", ":"))
@@ -59,7 +63,7 @@ class Controller:
             raise ValueError(f"request exceeds {MAX_LINE} bytes")
         self.serial.write(payload.encode("ascii") + b"\n")
 
-        deadline = time.monotonic() + 1
+        deadline = time.monotonic() + response_timeout
         while time.monotonic() < deadline:
             chunk = self.serial.read_until(size=MAX_LINE + 1)
             if not chunk:
@@ -74,7 +78,9 @@ class Controller:
             self._buffer.clear()
             self._discarding = False
             try:
-                reply = json.loads(line)
+                # Firmware logs and replies share UART. The logger's terminal
+                # color reset can land after its newline, before the next reply.
+                reply = json.loads(LEADING_LOG_COLORS.sub(b"", line, count=1))
             except (UnicodeError, json.JSONDecodeError):
                 continue
             if not isinstance(reply, dict) or reply.get("id") != request_id:
@@ -84,7 +90,8 @@ class Controller:
             return reply
         raise TimeoutError(f"{cmd}: ESP32 did not respond")
 
-    def run(self, cmd: str, *, cancel: Event | None = None, **fields: Any) -> dict[str, Any]:
+    def run(self, cmd: str, *, cancel: Event | None = None, timeout: float = 32,
+            progress: Callable[[dict], None] | None = None, **fields: Any) -> dict[str, Any]:
         """Wait for a terminal outcome; the ESP32 owns all input timing."""
         if cancel is not None and cancel.is_set():
             raise RunInterrupted("input run cancelled before dispatch")
@@ -96,11 +103,13 @@ class Controller:
                 may_be_running = False  # Validation failure or a rejection.
                 raise
             run_id = reply["id"]
-            deadline = time.monotonic() + 32
+            deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
                 if reply.get("run_id") != run_id:
                     raise RuntimeError("ESP32 reported a different run")
                 outcome = reply.get("outcome")
+                if progress is not None:
+                    progress(reply)
                 if outcome in ("done", "stopped", "disconnected", "timed_out"):
                     may_be_running = False
                     if outcome == "stopped":
@@ -117,9 +126,11 @@ class Controller:
                     if reply.get("run_id") != run_id or reply.get("outcome") != "stopped":
                         raise RuntimeError("ESP32 did not confirm stop")
                     may_be_running = False
+                    if progress is not None:
+                        progress(reply)
                     raise RunInterrupted("input run stopped")
                 reply = self.request("PING")
-            raise TimeoutError("input run exceeded 32 seconds")
+            raise TimeoutError(f"{cmd}: 未能在 {timeout:g} 秒内确认任务结束")
         finally:
             if may_be_running:
                 with suppress(Exception):
@@ -148,7 +159,7 @@ def hold_duration(value: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", help="ESP32 USB-UART device, e.g. /dev/cu.usbserial-0001")
+    parser.add_argument("--port", help="ESP32 USB-UART port, e.g. COM5 or /dev/cu.usbserial-0001")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("ports", "ping", "status", "stop", "release-all"):
         commands.add_parser(name)

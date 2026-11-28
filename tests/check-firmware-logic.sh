@@ -14,6 +14,9 @@ build=.tooling/test-build
 "${CXX:-c++}" -std=c++23 -Wall -Wextra -Werror -I firmware/main \
     tests/sequence_test.cpp -o "$build/sequence"
 "$build/sequence"
+"${CXX:-c++}" -std=c++23 -Wall -Wextra -Werror -I firmware/main \
+    tests/mhxx_route_test.cpp -o "$build/mhxx_route"
+"$build/mhxx_route"
 "${CXX:-c++}" -std=c++23 -Wall -Wextra -Werror -I firmware/main -I "$cjson_dir" \
     tests/protocol_test.cpp firmware/main/protocol.cpp "$build/cjson.o" -o "$build/protocol"
 "$build/protocol"

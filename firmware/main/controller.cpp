@@ -1,3 +1,4 @@
+#include <cinttypes>
 #include <cstdio>
 #include <mutex>
 #include <system_error>
@@ -33,14 +34,25 @@ struct Control {
   espp::Switch2Pro &controller;
   std::mutex lock;
   Sequence run;
+  MhxxRoute route;
+  bool using_route{};
   int run_id{};
   bool boot_pressed{};
   bool boot_inhibited{};
   int64_t boot_start{};
   int64_t boot_last_low{};
 
+  bool running() const { return using_route ? route.active() : run.active(); }
+
+  void stop() {
+    if (using_route)
+      route.stop();
+    else
+      run.stop();
+  }
+
   void reply(const Request &request) {
-    char output[256];
+    char output[512];
     int length = 0;
     {
       const std::lock_guard guard(lock);
@@ -53,25 +65,36 @@ struct Control {
         error = "invalid_request";
         break;
       case Command::Ping:
-        run.keep_alive(now);
+        if (using_route)
+          route.keep_alive(now);
+        else
+          run.keep_alive(now);
         break;
       case Command::Status:
         break;
       case Command::Stop:
-        run.stop();
+        stop();
         if (gpio_get_level(kBoot) == 0)
           boot_inhibited = true;
         controller.set_input_report(report_for({}));
         break;
       case Command::Run:
+      case Command::RunMhxxRoute:
         if (!streaming)
           error = "not_streaming";
-        else if (run.active() || boot_inhibited || gpio_get_level(kBoot) == 0)
+        else if (running() || boot_inhibited || gpio_get_level(kBoot) == 0)
           error = "busy";
-        else if (!run.start({request.steps.data(), request.count}, now))
-          error = "invalid_duration";
-        else
-          run_id = request.id;
+        else {
+          const bool is_route = request.kind == Command::RunMhxxRoute;
+          const bool started = is_route ? route.start(request.route, now)
+                                       : run.start({request.steps.data(), request.count}, now);
+          if (!started)
+            error = "invalid_duration";
+          else {
+            using_route = is_route;
+            run_id = request.id;
+          }
+        }
         break;
       }
       if (error) {
@@ -81,10 +104,20 @@ struct Control {
       } else {
         length = std::snprintf(output, sizeof(output),
                                "{\"id\":%d,\"ok\":true,\"connected\":%s,\"streaming\":%s,"
-                               "\"run_id\":%d,\"outcome\":\"%s\"}\n",
+                               "\"run_id\":%d,\"outcome\":\"%s\",\"route_v1\":true,"
+                               "\"route_v2\":true,\"route_confirm\":true,\"route_retry\":true,\"route_phase\":\"%s\","
+                               "\"route_remaining_ms\":%d,\"route_wait_frames\":true,"
+                               "\"route_remaining_frames\":%d,\"route_open_age_ms\":%" PRId64 ","
+                               "\"route_meld_age_ms\":%" PRId64 ",\"route_continue_presses\":%d}\n",
                                request.id, connected ? "true" : "false",
                                streaming ? "true" : "false", run_id,
-                               outcome_name(run.outcome()).data());
+                               outcome_name(using_route ? route.outcome() : run.outcome()).data(),
+                               phase_name(using_route ? route.phase() : RoutePhase::Idle).data(),
+                               using_route ? route.confirm_remaining_ms(now) : 0,
+                               using_route ? route.confirm_remaining_frames(now) : -1,
+                               using_route ? route.open_age_ms(now) : int64_t{-1},
+                               using_route ? route.meld_age_ms(now) : int64_t{-1},
+                               using_route ? route.continue_presses() : 0);
       }
     }
     if (length > 0 && static_cast<size_t>(length) < sizeof(output)) {
@@ -108,8 +141,8 @@ struct Control {
           boot_start = now;
           wake = !controller.is_connected();
         }
-        if (run.active()) {
-          run.stop();
+        if (running()) {
+          stop();
           boot_inhibited = true;
         }
         if (!streaming || now - boot_start >= kBootMaxHoldMs)
@@ -119,7 +152,7 @@ struct Control {
         boot_inhibited = false;
       }
 
-      auto input = run.update(now, streaming);
+      auto input = using_route ? route.update(now, streaming) : run.update(now, streaming);
       if (low && !boot_inhibited)
         input.button = Button::A;
       controller.set_input_report(report_for(input));
@@ -135,6 +168,8 @@ struct Control {
     report.set_b(input.button == Button::B);
     report.set_x(input.button == Button::X);
     report.set_y(input.button == Button::Y);
+    report.set_plus(input.button == Button::Plus);
+    report.set_home(input.button == Button::Home);
     report.set_up(input.button == Button::Up);
     report.set_down(input.button == Button::Down);
     report.set_left(input.button == Button::Left);
@@ -214,7 +249,7 @@ extern "C" void app_main() {
     return;
   }
 
-  Control control(controller);
+  static Control control(controller);
   ESP_ERROR_CHECK(xTaskCreate(serial_task, "mhgu_uart", 8192, &control, 1, nullptr) == pdPASS
                       ? ESP_OK : ESP_ERR_NO_MEM);
   ESP_LOGI(kTag, "UART control ready; open Change Grip/Order on Switch 2 to pair");
