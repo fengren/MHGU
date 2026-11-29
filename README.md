@@ -7,26 +7,26 @@
 ## 准备
 
 - **Switch 2 与游戏存档**：当前路线按单用户、可可特村的读档位置和固定菜单编排。除了任务用的精灵鹿角，也要解锁「不可思议炼金」并备好三颗可消耗的护石和足够的龙历院点数。
-- **ESP32-S3-N16R8**：用数据线把板子标有 **COM** 或 **UART** 的接口接到电脑，原生 USB 口可留空。首次使用请按[固件烧录说明](docs/mhxx-route.md#烧录固件)操作。已刷好工作台固件的板子换电脑无需重刷。
-- **Windows 或 macOS 电脑**：需要 Python 3.11 或更新版本。工作台在电脑本地运行，不需要采集卡或浏览器串口权限。
+- **ESP32-S3-N16R8**：用数据线把板子标有 **COM** 或 **UART** 的接口接到电脑，原生 USB 口可留空。
+- **Windows 或 macOS 电脑**：工作台在电脑本地运行，不需要采集卡或浏览器串口权限。
 
-## 启动工作台
+## 安装说明
 
-### Windows
+[下载完整源码 ZIP](https://github.com/fengren/MHGU/archive/refs/heads/main.zip)，解压到可写目录。首次使用需要在电脑上启动工作台，并给 ESP32 刷入固件。**已刷好工作台固件的板子换电脑时，只需启动工作台。** `mhgu-workbench-windows.zip` 是纯工作台运行包，不含固件源码。
 
-在 GitHub 上下载源码 ZIP，解压到可写目录，双击 `start-windows.cmd`。首次运行会创建虚拟环境并联网安装 pyserial，随后打开 <http://127.0.0.1:8765>。保留命令窗口，结束时按 **Ctrl+C**。
+### 启动工作台
 
-在「设备管理器 → 端口（COM 和 LPT）」查看插上开发板后新增的端口。如果工作台没有列出它，在解压目录打开 PowerShell，把 `COM12` 换成实际编号：
+工作台服务需要 [Python 3.11 或更新版本](https://www.python.org/downloads/)。启动后用浏览器访问 <http://127.0.0.1:8765>。使用时保留终端窗口，结束时按 **Ctrl+C**。
+
+**Windows**：安装 Python 时可勾选「Add Python to PATH」。在解压目录双击 `start-windows.cmd`，首次运行会创建虚拟环境并联网安装 pyserial，随后自动打开工作台。也可以在 PowerShell 中手动安装和启动：
 
 ~~~powershell
-.\start-windows.cmd --serial-port COM12
+py -3 -m venv .venv-win
+.\.venv-win\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv-win\Scripts\python.exe -m pc.charm_web --open-browser
 ~~~
 
-Windows 的串口选择、检测和重试已通过模拟 COM 端口验证，尚未在 Windows 实机上验证。更多见 [Windows 使用说明](docs/windows-workbench.md)。
-
-### macOS
-
-在源码目录运行：
+**macOS**：在终端进入解压后的源码目录，先用 `python3 --version` 确认版本至少为 3.11，再运行：
 
 ~~~sh
 python3 -m venv .venv
@@ -34,11 +34,30 @@ python3 -m venv .venv
 .venv/bin/python -m pc.charm_web --open-browser
 ~~~
 
-如果没有自动列出开发板，可用 `.venv/bin/python -m pc.controller ports` 对比插拔前后的端口，再用 `--serial-port /dev/cu.usbserial-0001` 指定实际设备名。
+Windows 的串口选择、检测和重试已通过模拟 COM 端口验证，尚未在 Windows 实机上验证。更多见 [Windows 使用说明](docs/windows-workbench.md)。
+
+### 编译和烧录 ESP32 固件
+
+1. 按 [ESP-IDF 6.1.1 官方安装说明](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/get-started/index.html)，用 ESP-IDF 安装管理器（EIM）安装工具链。打开已激活 ESP-IDF 的终端，运行 `idf.py --version` 确认版本为 6.1.1。
+2. 将数据线接到开发板的 **COM／UART** 口。Windows 在「设备管理器 → 端口（COM 和 LPT）」查看插上板子后新增的端口；macOS 可用 `ls /dev/cu.*` 对比插拔前后的设备名。烧录前关闭工作台和串口监视器等可能占用串口的程序。
+3. 在**完整源码的根目录**执行以下命令。把 `COM5` 换成实际端口；macOS 使用实际的 `/dev/cu.*` 设备名，例如 `/dev/cu.usbserial-0001`。
+
+   ~~~sh
+   idf.py -C firmware -B build -D IDF_TARGET=esp32s3 -D MHGU_BASELINE=OFF build
+   idf.py -C firmware -B build -p COM5 flash
+   ~~~
+
+如果烧录一直停在 `Connecting…`，按住板上的 **BOOT**，轻按 **RST／EN**，松开 **BOOT**，再执行烧录命令。通常不需要先擦除闪存。更多见[固件烧录与分段调试](docs/mhxx-route.md#烧录固件)。
+
+### 配对和检测
+
+ESP32 保持连接电脑，启动工作台。在 Switch 2 打开「手柄 → 更改握法/顺序」，等待 ESP32 完成配对。随后在工作台选择实际串口，点「检测」，看到「手柄已就绪」即可开始。
+
+如果串口没有出现在下拉框，确认数据线支持传数据、系统能识别串口，再用 `--serial-port` 指定它：Windows 可运行 `.\start-windows.cmd --serial-port COM5`；macOS 可运行 `.venv/bin/python -m pc.charm_web --open-browser --serial-port /dev/cu.usbserial-0001`。把示例端口换成实际设备名。
 
 ## 跑一轮自动炼金
 
-1. 在 Switch 2 上打开「手柄 → 更改握法/顺序」，让 ESP32 完成配对。关闭占用串口的 Arduino 串口监视器等程序，在工作台选择端口并点「检测」，确认显示「手柄已就绪」。
+1. 按[配对和检测](#配对和检测)确认工作台显示「手柄已就绪」，并按[游戏内准备指南](docs/gameplay-guide.md)核对存档和道具。
 2. 从护石清单选择目标。「目标参数」会根据目标帧估算 Continue 的 A/B 次数和等待时间，第一次使用也能直接开始。不必先录历史或手动填参数。有已确认的历史时，工作台会优先用实测结果修正。参数也可手动调整；「选人确认等待」可用秒或帧，由 ESP32 按每秒 30 帧换算。
 3. 完全关闭游戏，在 Switch 主界面选中游戏图标，点「开始自动炼金」。ESP32 会打开游戏，按参数读档，提交炼金，完成鹿角任务，再回村鉴定。路线按预设按钮操作；如果游戏实际画面不符，点「停止」并检查现场。
 4. 路线在任务结算时选择「不保存」。看到鉴定结果后先录入第一颗护石。游戏仍在前台时，点「退出重试」会关闭游戏并用页面上的最新参数开始下一轮。
