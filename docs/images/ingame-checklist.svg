@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="396" viewBox="0 0 960 396" role="img" aria-labelledby="title desc">
+  <title id="title">自动炼金开跑前的游戏内检查</title>
+  <desc id="desc">在可可特村保存；把 3 个精灵鹿角放到道具袋第一格；确认村一星森林里的精灵鹿可接。游戏画面示意图，不是实机截图。</desc>
+  <style>
+    text { font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .eyebrow { font-size: 15px; fill: #f3ce83; font-weight: 650; }
+    .title { font-size: 28px; fill: #fff; font-weight: 700; }
+    .tag { font-size: 14px; fill: #cde0d6; }
+    .step { font-size: 15px; fill: #34806a; font-weight: 700; }
+    .heading { font-size: 24px; fill: #17352f; font-weight: 700; }
+    .body { font-size: 15px; fill: #38524a; }
+    .foot { font-size: 16px; fill: #17352f; font-weight: 650; }
+  </style>
+  <rect width="960" height="396" rx="18" fill="#eef3f0"/>
+  <path d="M18 0h924a18 18 0 0 1 18 18v82H0V18A18 18 0 0 1 18 0Z" fill="#183b33"/>
+  <text x="26" y="33" class="eyebrow">MHGU 护石工作台</text>
+  <text x="26" y="72" class="title">启动前，在游戏里确认这三件事</text>
+  <text x="934" y="70" text-anchor="end" class="tag">步骤示意 · 非实机截图</text>
+
+  <g transform="translate(24 120)">
+    <rect width="292" height="196" rx="12" fill="#fff" stroke="#cbdad2"/>
+    <text x="20" y="33" class="step">01 / 存档</text>
+    <g transform="translate(20 56)" fill="none" stroke="#245f50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 25 28 3l28 22M8 22v33h40V22M22 55V37h13v18M43 10V1h7v15"/>
+      <path d="M68 55V19m-9 14 9-10 9 10m-11 5-10 9m14-9 9 9"/>
+    </g>
+    <text x="20" y="147" class="heading">可可特村</text>
+    <text x="20" y="175" class="body">保存后，读档回到村内起始位置。</text>
+  </g>
+  <g transform="translate(334 120)">
+    <rect width="292" height="196" rx="12" fill="#fff" stroke="#cbdad2"/>
+    <text x="20" y="33" class="step">02 / 道具袋</text>
+    <g transform="translate(20 54)">
+      <rect width="60" height="60" rx="8" fill="#f9e7ba" stroke="#ba8d3a" stroke-width="2"/>
+      <rect x="68" width="60" height="60" rx="8" fill="#eff4f1" stroke="#cbdad2"/>
+      <rect x="136" width="60" height="60" rx="8" fill="#eff4f1" stroke="#cbdad2"/>
+      <path d="M22 42c9-5 16-13 16-28m-7 16c-8-2-11-6-12-12m17 5c-5-4-7-8-7-14m8 15c7-2 11-6 12-11" fill="none" stroke="#245f50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="53" y="52" class="step" text-anchor="end">×3</text>
+      <text x="211" y="34" class="body">第 1 格</text>
+    </g>
+    <text x="20" y="147" class="heading">精灵鹿角 ×3</text>
+    <text x="20" y="175" class="body">从道具箱拿出来，排进道具袋。</text>
+  </g>
+  <g transform="translate(644 120)">
+    <rect width="292" height="196" rx="12" fill="#fff" stroke="#cbdad2"/>
+    <text x="20" y="33" class="step">03 / 村任务</text>
+    <g transform="translate(20 55)" fill="none" stroke="#245f50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0" y="0" width="56" height="61" rx="8" fill="#eef4f0"/>
+      <path d="m12 19 3 3 6-6m-9 16 3 3 6-6m-9 16 3 3 6-6M28 19h15m-15 13h15m-15 13h15"/>
+    </g>
+    <text x="20" y="147" class="heading">森林里的精灵鹿</text>
+    <text x="20" y="175" class="body">村★1 · 古代林 · 缴纳 3 个精灵鹿角</text>
+  </g>
+  <rect x="24" y="334" width="912" height="42" rx="8" fill="#dcebe2"/>
+  <text x="44" y="361" class="foot">另外备好：可消耗护石 ×3、足够的龙历院点数，并解锁「不可思议炼金」。</text>
+</svg>

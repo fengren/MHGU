@@ -12,6 +12,10 @@ WORKBENCH_FILES = (
     "docs/windows-workbench.md",
     "docs/mhxx-route.md",
     "docs/controller-development.md",
+    "docs/gameplay-guide.md",
+    "docs/images/ingame-checklist.svg",
+    "docs/images/workbench-start.webp",
+    "docs/images/workbench-record.webp",
 )
 
 
