@@ -11,6 +11,7 @@ MAX_BATCH_MS = 30_000
 MAX_WAIT_MS = 900_000
 WAIT_FPS = 30
 MAX_WAIT_FRAMES = MAX_WAIT_MS // 1000 * WAIT_FPS
+MAX_CONTINUE_CYCLES = 10_000
 DEFAULT_CONTINUE_WAIT_MS = 14_900
 START_SCREENS = {
     "start": ("启动与读档", "Switch 主界面选中已完全退出的游戏图标"),
@@ -192,7 +193,7 @@ def native_parameters(*, num_continue: int = 0, continue_wait_ms: int = DEFAULT_
                       wait_ms: int = 0, wait_frames: int | None = None, start_from: str = "home") -> dict:
     if start_from not in ("home", "continue", "confirm", "village"):
         raise ValueError("请选择有效的游戏起点。")
-    if type(num_continue) is not int or not 0 <= num_continue <= 10_000:
+    if type(num_continue) is not int or not 0 <= num_continue <= MAX_CONTINUE_CYCLES:
         raise ValueError("Continue 连打次数必须是 0–10000 的整数。")
     if wait_frames is not None:
         if wait_ms != 0 or start_from == "village":

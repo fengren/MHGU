@@ -8,27 +8,6 @@ const cycleFrames = continueRngAdvance + 0.6 * fps;
 const maxWaitFrames = maxWait * fps / 1000;
 const waitLimitReason = "目标超出当前固件单轮可设置的等待和连按范围。";
 
-// The original route observed frame 1714 with 267 ms at Continue, one
-// frame of confirm wait and zero extra A/B cycles. Keep this as an estimate
-// for a fresh browser; confirmed local results take priority.
-const firstRunMenuWait = 267;
-const firstRunFrame = 1713;
-
-export function initialTiming(targetFrame, pinnedCycles = null) {
-  const available = targetFrame - firstRunFrame;
-  const continue_cycles = pinnedCycles ?? Math.min(maxCycles, Math.max(0, Math.floor(available / cycleFrames)));
-  const remaining = available - continue_cycles * cycleFrames;
-  const toMs = frames => Math.round(frames * 1000 / fps);
-  const wait_ms = toMs(Math.max(0, Math.min(maxWaitFrames, remaining)));
-  // The confirm wait carries the remainder unless it reaches the board limit.
-  const continue_wait_ms = firstRunMenuWait + toMs(Math.min(0, remaining) + Math.max(0, remaining - maxWaitFrames));
-  const reason = continue_wait_ms < 0
-    ? (pinnedCycles === null ? "此目标早于路线的首轮估算范围，可手动调整参数。" :
-      `固定 A/B ${pinnedCycles} 次会超过目标帧，请减少控制台固定次数。`)
-    : continue_wait_ms > maxWait ? waitLimitReason : "";
-  return {source: "target", continue_wait_ms, continue_cycles, wait_ms, reason};
-}
-
 export function readFrame(input) {
   const text = input.normalize("NFKC").trim();
   if (!text) return null;

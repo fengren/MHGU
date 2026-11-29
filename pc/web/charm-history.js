@@ -1,4 +1,4 @@
-import {automaticReference, estimateTiming, frameTime, initialTiming, readFrame} from "./charm-timing.js";
+import {automaticReference, estimateTiming, frameTime, readFrame} from "./charm-timing.js";
 
 const key = "mhgu.charm-history.v1";
 const el = name => document.getElementById("history-" + name);
@@ -12,7 +12,7 @@ const describeTiming = timing => `Continue 等待 ${sec(timing.continue_wait_ms)
 const inputNames = ["kind", "skill1", "points1", "skill2", "points2", "slots"];
 const categories = {weathered: "风化", timeworn: "陈旧", shining: "发光", mystery: "谜之"};
 
-export function initHistory({request, lastRun, settings, pinnedCycles, onChange, useAutomatic}) {
+export function initHistory({request, lastRun, settings, pinnedCycles, initialTiming, onChange, useAutomatic}) {
   const dialog = el("dialog");
   const form = el("form");
   let records = [], referenceId = null, editing = null, target = null, plan = null, match, catalog, revision = 0;
@@ -33,7 +33,7 @@ export function initHistory({request, lastRun, settings, pinnedCycles, onChange,
     const row = reference();
     const pin = pinnedCycles(target);
     if (!target || !row) {
-      plan = target ? initialTiming(target.frame, pin) : null;
+      plan = target ? initialTiming(target) : null;
       return;
     }
     plan = estimateTiming(records, row, target.frame);
@@ -56,6 +56,7 @@ export function initHistory({request, lastRun, settings, pinnedCycles, onChange,
     if (active) return message("plan", `本轮已下发：${describeTiming(timing)}。`);
     if (!target) return message("plan", "选择目标护石后自动计算等待和 A/B 次数。");
     if (manual) return message("plan", timing ? `将按手动参数下发：${describeTiming(timing)}。` : "请检查手动设置的等待时间和连按次数。");
+    if (!plan) return message("plan", "工作台未返回目标参数，请检查服务版本并刷新。", true);
     if (plan.source === "target") {
       if (plan.reason) return message("plan", plan.reason, true);
       return message("plan", `将按目标帧估算下发：${describeTiming(timing)}。可以直接开始，实测结果可用于修正下一轮。`);

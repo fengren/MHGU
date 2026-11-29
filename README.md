@@ -43,6 +43,22 @@ python3 -m venv .venv
 3. 完全关闭游戏，在 Switch 主界面选中游戏图标，点「开始自动炼金」。ESP32 会打开游戏，按参数读档，提交炼金，完成鹿角任务，再回村鉴定。路线按预设按钮操作；如果游戏实际画面不符，点「停止」并检查现场。
 4. 路线在任务结算时选择「不保存」。看到鉴定结果后先录入第一颗护石。游戏仍在前台时，点「退出重试」会关闭游戏并用页面上的最新参数开始下一轮。
 
+## 用 Agent 控制
+
+在连接 ESP32 的电脑上，从本项目目录打开 Codex，调用 [`$mhgu-control`](.agents/skills/mhgu-control/SKILL.md)。例如说「查一下 4723 帧的护石和首轮参数」，或「可可特村存档和道具已准备好，游戏已关闭，HOME 高亮游戏图标；请开始 4723 帧一轮」。
+
+Agent 和网页共用本机工作台，先保持工作台服务运行。也可以直接用项目 Python 在源码目录执行命令：
+
+~~~sh
+python -m pc.charm_agent plan 4723
+python -m pc.charm_agent check
+python -m pc.charm_agent start 4723 --confirm-screen
+python -m pc.charm_agent status
+python -m pc.charm_agent stop
+~~~
+
+只有确认 Switch 停在正确画面后才加 `--confirm-screen`。若列出多个串口，检测、开始和重试时加 `--serial-port COM12`（换成实际端口）。命令默认按目标帧估算；网页里的实测参数也可以用 `--timing-ms` 手动传入。完整命令见 `python -m pc.charm_agent --help`。
+
 ## 护石历史与计时
 
 点击「录入一轮」，核对该轮实际使用的参数，再填第一颗护石的种类、技能顺序、点数和孔位。可直接填已知帧号或乱数时间（如 `1 分 11 秒 17 帧`），也可点「反查帧号」。全局反查默认搜索第 0–10,000,000 帧，可缩小到自定义范围；有多个候选时，核对后再保存。历史保存在当前浏览器，可以编辑、删除或清空。
@@ -64,7 +80,6 @@ python3 -m venv .venv
 ~~~sh
 python -m unittest discover -s tests -p 'test_*.py'
 sh tests/check-firmware-logic.sh
-node --test tests/charm_timing_test.mjs
 ~~~
 
-固件逻辑测试需要 POSIX shell 和 C++ 编译器；网页计时测试需要 Node.js 22 或更新版本。实机上的菜单位置、加载耗时和护石结果需要在对应存档里核对。
+固件逻辑测试需要 POSIX shell 和 C++ 编译器。实机上的菜单位置、加载耗时和护石结果需要在对应存档里核对。

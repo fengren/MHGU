@@ -1,0 +1,4 @@
+interface:
+  display_name: "MHGU 护石控制"
+  short_description: "通过本机工作台控制 ESP32，查询目标护石、启动一轮、查看进度和停止"
+  default_prompt: "用 $mhgu-control 帮我查看 4723 帧护石的参数。"

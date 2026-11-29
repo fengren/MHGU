@@ -11,9 +11,10 @@ from pathlib import Path
 
 from pc.calibration import catalog as calibration_catalog, search as search_calibration
 from pc.charm_runs import BusyError, Runs
+from pc.charm_timing import initial_timing
 from pc.charms import CATALOG, SOURCE, SOURCE_REVISION
 from pc.controller import DeviceError
-from pc.mhxx_route import DEFAULT_CONTINUE_WAIT_MS, native_parameters
+from pc.mhxx_route import DEFAULT_CONTINUE_WAIT_MS, MAX_CONTINUE_CYCLES, native_parameters
 from pc.serial_ports import explicit_port, workbench_ports
 
 WEB = Path(__file__).with_name("web")
@@ -84,6 +85,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/charms":
             self._json(200, {"source": SOURCE, "revision": SOURCE_REVISION,
                              "continue_pins": self.server.continue_pins,
+                             "initial_timing": {charm.id: initial_timing(charm.frame, self.server.continue_pins.get(charm.id))
+                                                for charm in CATALOG.values()},
                              "charms": [asdict(charm) for charm in CATALOG.values()]})
         elif self.path == "/api/result-skills":
             self._json(200, calibration_catalog())
@@ -180,7 +183,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 def parse_continue_pin(value: str) -> tuple[str, int]:
     charm_id, _, count = value.partition("=")
-    if charm_id not in CATALOG or not re.fullmatch(r"[0-9]{1,5}", count) or int(count) > 10_000:
+    if charm_id not in CATALOG or not re.fullmatch(r"[0-9]{1,5}", count) or int(count) > MAX_CONTINUE_CYCLES:
         raise argparse.ArgumentTypeError("use CHARM_ID=COUNT with a known charm and 0–10000 A/B cycles")
     return charm_id, int(count)
 

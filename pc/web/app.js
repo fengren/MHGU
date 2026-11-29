@@ -7,7 +7,7 @@ const activeStates = new Set(["executing", "stopping"]);
 const state = {
   charms: [], catalogReady: false, target: null, readyPort: "", routeReady: false, retryReady: false, frameWaitReady: false,
   run: {state: "idle"}, pending: false, feedback: "", actionVersion: 0,
-  manualTiming: false, appliedPlan: null, continuePins: {},
+  manualTiming: false, appliedPlan: null, continuePins: {}, initialTiming: {},
 };
 const pinnedCycles = target => state.continuePins[target?.id] ?? null;
 const frameClock = {id: null, started: null, animation: null, continueCycles: null, continuePresses: null};
@@ -417,6 +417,7 @@ const history = initHistory({
   lastRun: () => state.run,
   settings: () => runSettings(history.planFor(state.target)),
   pinnedCycles,
+  initialTiming: target => state.initialTiming[target.id] ?? null,
   onChange: renderControls,
   useAutomatic() {
     state.manualTiming = false;
@@ -439,6 +440,7 @@ $("stop").addEventListener("click", () => action("stop", {}));
 api("charms").then(result => {
   state.charms = result.charms;
   state.continuePins = result.continue_pins ?? {};
+  state.initialTiming = result.initial_timing ?? {};
   state.catalogReady = true;
   $("source").href = result.source;
   $("source").hidden = false;
