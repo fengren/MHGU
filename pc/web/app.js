@@ -223,7 +223,7 @@ function renderControls() {
   }
   let routeNote;
   if (active) routeNote = "";
-  else if (!timingReady) routeNote = plan?.reason || "请先录入一轮实测帧，或手动修改等待参数。";
+  else if (!timingReady) routeNote = plan?.reason || "无法为所选护石计算等待参数。";
   else if (!$("port").value) routeNote = "接上 ESP32 后，刷新并选择串口。";
   else if (!boardReady) routeNote = "请先点上方「检测」，等页面显示「手柄已就绪」。";
   else if (!state.routeReady) routeNote = "当前手柄固件不支持自动炼金，请更新固件后重新检测。";

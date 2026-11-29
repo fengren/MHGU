@@ -1,4 +1,4 @@
-import {automaticReference, estimateTiming, frameTime, readFrame} from "./charm-timing.js";
+import {automaticReference, estimateTiming, frameTime, initialTiming, readFrame} from "./charm-timing.js";
 
 const key = "mhgu.charm-history.v1";
 const el = name => document.getElementById("history-" + name);
@@ -31,8 +31,12 @@ export function initHistory({request, lastRun, settings, pinnedCycles, onChange,
 
   function calculatePlan() {
     const row = reference();
-    plan = row && target ? estimateTiming(records, row, target.frame) : null;
     const pin = pinnedCycles(target);
+    if (!target || !row) {
+      plan = target ? initialTiming(target.frame, pin) : null;
+      return;
+    }
+    plan = estimateTiming(records, row, target.frame);
     if (plan && !plan.reason && pin !== null && plan.continue_cycles !== pin) {
       plan.reason = `控制台固定 A/B ${pin} 次，请手动设置等待，或选择同次数且更接近目标的实测记录。`;
     }
@@ -50,11 +54,12 @@ export function initHistory({request, lastRun, settings, pinnedCycles, onChange,
     el("apply").hidden = !canRestore;
     el("apply").disabled = blocked || !canRestore;
     if (active) return message("plan", `本轮已下发：${describeTiming(timing)}。`);
-    if (!target) return message("plan", "选中护石后会从实测历史自动填入参数。");
+    if (!target) return message("plan", "选择目标护石后自动计算等待和 A/B 次数。");
     if (manual) return message("plan", timing ? `将按手动参数下发：${describeTiming(timing)}。` : "请检查手动设置的等待时间和连按次数。");
-    const pin = pinnedCycles(target);
-    if (!plan) return message("plan", pin === null ? "录入并确认至少一轮实测帧后即可计算。" :
-      `控制台固定 A/B ${pin} 次。请手动设置等待，或录入同次数的实测结果。`);
+    if (plan.source === "target") {
+      if (plan.reason) return message("plan", plan.reason, true);
+      return message("plan", `将按目标帧估算下发：${describeTiming(timing)}。可以直接开始，实测结果可用于修正下一轮。`);
+    }
     const {deltaFrames, count, excluded, referenceFrame, reason, titleChanged, cyclesChanged} = plan;
     const direction = deltaFrames > 0 ? "提前" : "晚于";
     const difference = deltaFrames ? `参考结果${direction}目标 ${fmt.format(Math.abs(deltaFrames))} 帧。` : "参考结果与目标同帧。";
@@ -129,7 +134,7 @@ export function initHistory({request, lastRun, settings, pinnedCycles, onChange,
         ![row.wait_ms, row.continue_wait_ms, row.continue_cycles].every(Number.isSafeInteger))) throw new Error();
       records = raw;
       refreshHistory();
-      message("status", records.length ? `${records.length} 条记录 · 保存在当前浏览器。距目标：正值偏晚，负值偏早。` : "还没有记录。录入本轮等待和实际护石，或直接填写已知帧号。");
+      message("status", records.length ? `${records.length} 条记录 · 保存在当前浏览器。距目标：正值偏晚，负值偏早。` : "还没有记录。可以直接选目标运行，完成后再录入结果。");
     } catch {
       records = [];
       refreshHistory();
