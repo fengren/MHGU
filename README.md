@@ -14,7 +14,7 @@
 
 ## 安装说明
 
-[下载完整源码 ZIP](https://github.com/fengren/MHGU/archive/refs/heads/main.zip)，解压到可写目录。首次使用需要在电脑上启动工作台，并给 ESP32 刷入固件。**已刷好工作台固件的板子换电脑时，只需启动工作台。** `mhgu-workbench-windows.zip` 是纯工作台运行包，不含固件源码。
+[下载完整源码 ZIP](https://github.com/fengren/MHGU/archive/refs/heads/main.zip)，解压到可写目录。首次使用需要在电脑上启动工作台，并给 ESP32 刷入固件。**已刷好工作台固件的板子换电脑时，只需启动工作台。** `mhgu-workbench-windows.zip` 是独立的工作台运行包；固件包单独下载。
 
 ### 启动工作台
 
@@ -38,9 +38,26 @@ python3 -m venv .venv
 
 Windows 的串口选择、检测和重试已通过模拟 COM 端口验证，尚未在 Windows 实机上验证。更多见 [Windows 使用说明](docs/windows-workbench.md)。
 
+### 烧录预编译固件（推荐）
+
+适用于 **ESP32-S3-N16R8** 空板或本项目固件升级。刷预编译固件只需要 Python 和乐鑫的串口烧录工具 esptool，无需安装 ESP-IDF 或 Arduino IDE。
+
+1. [下载 ESP32-S3 固件包](https://raw.githubusercontent.com/fengren/MHGU/main/firmware/prebuilt/mhgu-esp32s3.zip)并完整解压。
+2. 用数据线接开发板的 **COM／UART** 口，关闭工作台和其他占用串口的程序。在 Windows 的「设备管理器 → 端口（COM 和 LPT）」查看端口号。
+3. 在解压目录打开 PowerShell，确认当前目录能看到 `flash_args`，把 `COM5` 换成实际端口：
+
+   ~~~powershell
+   py -3 -m pip install esptool==5.7.0
+   py -3 -m esptool --chip esp32s3 --port COM5 write-flash "@flash_args"
+   ~~~
+
+   macOS 在同一目录运行相同命令，将 `py -3` 改为 `python3`（或已安装 esptool 的虚拟环境 Python），把 `COM5` 改为实际的 `/dev/cu.*` 设备名。
+
+写入完成后启动工作台，按[配对和检测](#配对和检测)操作。此命令只写入固件所需的三个区域；从本项目同分区布局的固件升级时，会保留板上的蓝牙配对区。若卡在 `Connecting…`，按住 **BOOT**，轻按 **RST／EN**，松开 **BOOT**，再执行烧录命令。[固件版本及校验说明](https://github.com/fengren/MHGU/tree/main/firmware/prebuilt)。
+
 ### 编译和烧录 ESP32 固件
 
-**ESP-IDF 是乐鑫官方的 ESP32 开发工具，安装在电脑上。** 它把本项目的固件源码编译成 ESP32-S3 能运行的程序，再通过串口写入开发板。本项目推荐使用 **ESP-IDF 6.1.1**。空板首次烧录或更新固件时才需要安装；如果板子已经刷好，只运行工作台时安装 Python 即可。
+修改固件源码或需要自己编译时，使用 **ESP-IDF 6.1.1**。ESP-IDF 是装在电脑上的乐鑫官方开发工具，用来把源码编译成 ESP32-S3 能运行的固件。
 
 1. 按 [ESP-IDF 6.1.1 官方安装说明](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/get-started/index.html)，用 ESP-IDF 安装管理器（EIM）安装工具链。打开已激活 ESP-IDF 的终端，运行 `idf.py --version` 确认版本为 6.1.1。
 2. 将数据线接到开发板的 **COM／UART** 口。Windows 在「设备管理器 → 端口（COM 和 LPT）」查看插上板子后新增的端口；macOS 可用 `ls /dev/cu.*` 对比插拔前后的设备名。烧录前关闭工作台和串口监视器等可能占用串口的程序。

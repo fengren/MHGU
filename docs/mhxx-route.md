@@ -4,16 +4,7 @@
 
 ## 烧录固件
 
-已经刷好固件时，直接[启动工作台](../README.md#启动工作台)。如果是空板或固件版本太旧，下载完整仓库源码，安装并激活 [ESP-IDF 6.1.1](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/get-started/index.html) 的 ESP32-S3 工具链。关闭占用串口的程序，在源码目录运行：
-
-```powershell
-idf.py -C firmware -B build -D IDF_TARGET=esp32s3 -D MHGU_BASELINE=OFF build
-idf.py -C firmware -B build -p COM5 flash
-```
-
-把 `COM5` 换成实际端口。Windows 可在设备管理器查看编号，macOS 可用 `.venv/bin/python -m pc.controller ports` 找到 `/dev/cu.*` 设备。
-
-通常不需要擦除全部闪存。如果停在 `Connecting…`，按住开发板 **BOOT**，轻按 **RST／EN**，松开 **BOOT**，再试一次。
+已经刷好固件时，直接[启动工作台](../README.md#启动工作台)。空板或需要更新固件时，按 [README 烧录预编译固件](../README.md#烧录预编译固件推荐)。修改固件源码后，按[源码编译步骤](../README.md#编译和烧录-esp32-固件)构建并写入。
 
 烧录后启动工作台，点「检测」。串口返回 `"route_v2": true` 表示支持完整的板载路线；`"streaming": true` 表示手柄正在发送输入报告，才可运行路线。若尚未配对，在 Switch 2 打开「手柄 → 更改握法/顺序」。
 
