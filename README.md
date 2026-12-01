@@ -40,6 +40,8 @@ Windows 的串口选择、检测和重试已通过模拟 COM 端口验证，尚�
 
 ### 编译和烧录 ESP32 固件
 
+**ESP-IDF 是乐鑫官方的 ESP32 开发工具，安装在电脑上。** 它把本项目的固件源码编译成 ESP32-S3 能运行的程序，再通过串口写入开发板。本项目推荐使用 **ESP-IDF 6.1.1**。空板首次烧录或更新固件时才需要安装；如果板子已经刷好，只运行工作台时安装 Python 即可。
+
 1. 按 [ESP-IDF 6.1.1 官方安装说明](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/get-started/index.html)，用 ESP-IDF 安装管理器（EIM）安装工具链。打开已激活 ESP-IDF 的终端，运行 `idf.py --version` 确认版本为 6.1.1。
 2. 将数据线接到开发板的 **COM／UART** 口。Windows 在「设备管理器 → 端口（COM 和 LPT）」查看插上板子后新增的端口；macOS 可用 `ls /dev/cu.*` 对比插拔前后的设备名。烧录前关闭工作台和串口监视器等可能占用串口的程序。
 3. 在**完整源码的根目录**执行以下命令。把 `COM5` 换成实际端口；macOS 使用实际的 `/dev/cu.*` 设备名，例如 `/dev/cu.usbserial-0001`。

@@ -7,7 +7,9 @@
 
 游戏存档和背包的准备步骤见[游戏内图文指南](gameplay-guide.md)。
 
-同一块已刷入工作台固件的 ESP32 换到 Windows 电脑时无需重刷，也不用安装 Arduino 或 ESP-IDF。Windows 只通过串口发命令；ESP32 仍通过蓝牙连接 Switch。如果 ESP32 尚未刷入固件，参见[烧录步骤](mhxx-route.md)。运行包不含固件。
+已刷好工作台固件的 ESP32 换到 Windows 电脑时无需重刷。工作台通过 COM 口发送命令，ESP32 通过蓝牙连接 Switch。
+
+空板首次烧录或更新固件时，需要下载完整源码，并安装 **ESP-IDF 6.1.1**。这是乐鑫官方装在电脑上的开发工具，用来编译固件并通过 COM 口写入 ESP32-S3。按 [README 的安装与烧录步骤](../README.md#编译和烧录-esp32-固件)操作；Windows 工作台运行包不含固件源码。
 
 如果自动扫描没列出设备，在解压目录打开 PowerShell，把 `COM12` 换成设备管理器里的编号：
 
