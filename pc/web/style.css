@@ -36,15 +36,12 @@ h2 { margin: 0; font-size: 1.4rem; }
 .catalog-views button { flex: 1; }
 .catalog-views button[aria-pressed="true"] { color: white; background: var(--green); border-color: var(--green); }
 #favorite-count { margin-left: 4px; font-size: .8rem; font-variant-numeric: tabular-nums; }
-.catalog-keyword { display: block; }
-.target-filters { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: #f7f9fa; }
-.target-filters summary { color: var(--green); font-size: .86rem; font-weight: 700; cursor: pointer; }
-#target-form { display: grid; gap: 6px; margin-top: 8px; }
+#target-form { display: grid; gap: 10px; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #f7f9fa; }
 .target-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.target-filter-row.target-skill { grid-template-columns: minmax(0, 1fr) minmax(58px, .34fr); }
+.target-filter-row.target-skill { grid-template-columns: minmax(0, 1fr) minmax(104px, .5fr); }
 .target-filter-row label { min-width: 0; font-size: .82rem; }
 .target-filter-row small { color: var(--muted); }
-.target-filter-row input, .target-filter-row select { margin-top: 3px; }
+.target-filter-row select { margin-top: 3px; }
 #target-find { justify-self: start; margin-top: 2px; }
 input, select, button { font: inherit; }
 input:not([type=checkbox]), select { width: 100%; min-width: 0; border: 1px solid #bdc7bc; border-radius: 6px; padding: 7px 9px; color: var(--ink); background: white; min-height: 38px; }

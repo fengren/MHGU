@@ -4,12 +4,14 @@ const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("zh-CN");
 const favoriteKey = "mhgu.charm-favorites.v1";
 const recommended = ["weathered-1716", "weathered-4723", "weathered-5401", "weathered-7934"];
-const normalize = value => value.normalize("NFKC").toLowerCase().trim();
+const sortedOptions = names => [...names].sort((a, b) => a.localeCompare(b, "zh-CN"))
+  .map(name => new Option(name, name));
 
 export function initPicker({request, onSelect, onTarget}) {
   const rows = $("rows");
   const form = $("target-form");
   const fields = form.elements;
+  const submit = $("target-find");
   const views = [...document.querySelectorAll(".catalog-views button")];
   const byId = new Map();
   let favorites = new Set();
@@ -18,8 +20,9 @@ export function initPicker({request, onSelect, onTarget}) {
     if (Array.isArray(saved)) favorites = new Set(saved.filter(id => typeof id === "string"));
   } catch { /* The collection can still be used this session. */ }
 
-  let view = "recommended", source = null, skills = null, custom = null, error = "";
-  let loading = false, loadingFavorites = false, sourceFailed = false, revision = 0;
+  let view = "recommended", skills = null, custom = null, error = "";
+  let loading = false, loadingFavorites = false, revision = 0;
+  let catalogReady = false, sourceFailed = false, skillsFailed = false;
   let selection = null, busy = false;
 
   function updateSelection(id, locked) {
@@ -68,37 +71,32 @@ export function initPicker({request, onSelect, onTarget}) {
 
   function render() {
     let matches = [];
-    let status = "正在加载护石…";
+    let status = "";
     if (view === "favorites") {
       matches = [...favorites].map(id => byId.get(id)).filter(Boolean);
       status = matches.length ? `已收藏 ${matches.length} 项` :
         "还没有收藏。点击护石旁的 ☆，下次可以从这里直接选择。";
       if (loadingFavorites) status = "正在加载收藏…";
       else if (matches.length < favorites.size) status = `已显示 ${matches.length} 项；部分收藏暂时无法加载，请刷新重试。`;
-    } else if (sourceFailed) {
-      status = "加载护石清单失败，请刷新页面。";
-    } else if (source && view === "recommended") {
-      matches = recommended.map(id => byId.get(id)).filter(Boolean);
-      status = "优先尝试目标帧较早的 3 孔护石。";
-    } else if (view === "search" && loading) {
-      status = "正在查找符合条件的护石…";
-    } else if (view === "search" && error) {
-      status = error;
-    } else if (view === "search" && custom) {
-      ({matches} = custom);
-      status = custom.count ? `找到 ${number.format(custom.count)} 个候选帧，显示 ${number.format(custom.offset + 1)}–${number.format(custom.offset + matches.length)}。` :
-        "在当前路线可估算的范围内没有找到匹配护石。试试其他点数或孔位。";
-    } else if (source) {
-      const terms = normalize($("search").value).split(/\s+/).filter(Boolean);
-      matches = source.filter(charm => {
-        const text = normalize(`${charm.name} ${charm.skills} ${charm.category}护石 ${charm.frame} ${number.format(charm.frame)} S${charm.slots} ${charm.slots}孔`);
-        return terms.every(term => text.includes(term));
-      });
-      status = matches.length ? `源表 · ${matches.length} 条` :
-        "源表中没有匹配项。可以展开自定义搜索，按技能和孔位查找。";
+    } else if (view === "recommended") {
+      if (catalogReady) {
+        matches = recommended.map(id => byId.get(id)).filter(Boolean);
+        status = "优先尝试目标帧较早的 3 孔护石。";
+      } else status = sourceFailed ? "加载护石清单失败，请刷新页面。" : "正在加载护石…";
+    } else {
+      if (skillsFailed) status = "加载技能选项失败，请刷新页面。";
+      else if (!skills) status = "正在加载技能选项…";
+      else if (loading) status = "正在查找符合条件的护石…";
+      else if (error) status = error;
+      else if (custom) {
+        ({matches} = custom);
+        status = custom.count ? `找到 ${number.format(custom.count)} 个候选帧，显示 ${number.format(custom.offset + 1)}–${number.format(custom.offset + matches.length)}。` :
+          "在当前路线可估算的范围内没有找到匹配护石。试试其他点数或孔位。";
+      }
     }
     $("results").textContent = status;
-    $("results").dataset.error = Boolean(view === "search" && error);
+    $("results").hidden = !status;
+    $("results").dataset.error = Boolean(view === "search" && (skillsFailed || error));
     $("catalog-table").hidden = matches.length === 0;
     rows.replaceChildren(...matches.map(makeRow));
     $("catalog-table").scrollTop = 0;
@@ -109,12 +107,16 @@ export function initPicker({request, onSelect, onTarget}) {
     updateSelection(selection, busy);
   }
 
+  function updateSubmit() {
+    submit.disabled = !skills || loading || !form.checkValidity();
+  }
+
   function resetSearch() {
     revision++;
     loading = false;
     custom = null;
     error = "";
-    $("target-find").disabled = !skills;
+    updateSubmit();
     render();
   }
 
@@ -123,24 +125,23 @@ export function initPicker({request, onSelect, onTarget}) {
     const previousPageSize = custom?.pageSize;
     loading = true;
     error = "";
-    $("target-find").disabled = true;
+    updateSubmit();
     render();
     try {
       const result = await request("target-search", {
         kind: fields.kind.value, slots: Number(fields.slots.value), offset,
-        skill1: fields.skill1.value.trim(), points1: fields.points1.valueAsNumber,
-        skill2: fields.skill2.value.trim(), points2: fields.points2.disabled ? null : fields.points2.valueAsNumber,
+        skill1: fields.skill1.value, points1: Number(fields.points1.value),
+        skill2: fields.skill2.value, points2: fields.points2.disabled ? null : Number(fields.points2.value),
       });
       if (version !== revision) return;
       const matches = result.matches.map(remember);
       custom = {matches, offset, count: result.count, pageSize: previousPageSize || matches.length};
-      $("search").value = "";
     } catch (err) {
       if (version === revision) error = err.message;
     } finally {
       if (version === revision) {
         loading = false;
-        $("target-find").disabled = false;
+        updateSubmit();
         render();
       }
     }
@@ -152,36 +153,56 @@ export function initPicker({request, onSelect, onTarget}) {
     return result.target;
   }
 
-  function updateSkillOptions() {
-    const kind = skills.find(item => item.id === fields.kind.value);
-    for (const [index, key] of [[1, "first"], [2, "second"]]) {
-      $("target-skills" + index).replaceChildren(...kind[key].map(name => new Option(name)));
+  const selectedKind = () => skills.find(item => item.id === fields.kind.value);
+
+  function updatePoints(index) {
+    const name = fields["skill" + index].value;
+    const ranges = selectedKind().point_ranges[index === 1 ? "first" : "second"];
+    const bounds = ranges[name];
+    const points = fields["points" + index];
+    points.replaceChildren(new Option("请选择点数", ""));
+    if (bounds) {
+      const [min, max] = bounds;
+      for (let value = max; value >= min; value--) points.add(new Option(value, value));
     }
+    points.disabled = !bounds;
+    points.required = Boolean(bounds);
+  }
+
+  function updateSecondSkill(preferred = "") {
+    const names = selectedKind().second.filter(name => name !== fields.skill1.value);
+    const second = fields.skill2;
+    second.replaceChildren(new Option("无第二技能", ""), ...sortedOptions(names));
+    second.disabled = names.length === 0;
+    second.value = names.includes(preferred) ? preferred : "";
+    if (preferred !== second.value) updatePoints(2);
+  }
+
+  function updateSkills() {
+    fields.skill1.replaceChildren(new Option("请选择技能", ""), ...sortedOptions(selectedKind().first));
+    updateSecondSkill();
+    updatePoints(1);
+    updatePoints(2);
   }
 
   for (const button of views) button.addEventListener("click", () => {
     view = button.dataset.view;
     for (const item of views) item.setAttribute("aria-pressed", item === button);
-    $("catalog-search").hidden = view !== "search";
+    form.hidden = view !== "search";
     render();
   });
-  $("search").addEventListener("input", resetSearch);
-  form.addEventListener("input", () => {
-    const second = Boolean(fields.skill2.value.trim());
-    fields.points2.disabled = !second;
-    fields.points2.required = second;
-    resetSearch();
-  });
-  fields.kind.addEventListener("change", () => {
-    fields.skill1.value = fields.skill2.value = fields.points1.value = fields.points2.value = "";
-    fields.points2.required = false;
-    fields.points2.disabled = true;
-    updateSkillOptions();
+  form.addEventListener("change", ({target}) => {
+    if (!skills) return;
+    if (target === fields.kind) updateSkills();
+    else if (target === fields.skill1) {
+      updatePoints(1);
+      updateSecondSkill(fields.skill2.value);
+    } else if (target === fields.skill2) updatePoints(2);
     resetSearch();
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (skills && !loading) find();
+    if (!submit.disabled) find();
   });
   $("target-prev").addEventListener("click", () => find(custom.offset - custom.pageSize));
   $("target-next").addEventListener("click", () => find(custom.offset + custom.pageSize));
@@ -209,19 +230,23 @@ export function initPicker({request, onSelect, onTarget}) {
   });
 
   request("result-skills").then(result => {
+    if (!result.kinds?.[0]?.point_ranges) throw new Error();
     skills = result.kinds;
     fields.kind.replaceChildren(...skills.map(kind => new Option(kind.name, kind.id)));
-    updateSkillOptions();
-    $("target-find").disabled = false;
+    fields.kind.disabled = fields.skill1.disabled = false;
+    updateSkills();
+    updateSubmit();
+    if (view === "search") render();
   }).catch(() => {
-    $("target-find").textContent = "技能载入失败，请刷新";
+    skillsFailed = true;
+    if (view === "search") render();
   });
   $("favorite-count").textContent = favorites.size;
 
   return {
     updateSelection,
     async load(charms) {
-      source = charms;
+      catalogReady = true;
       for (const charm of charms) byId.set(charm.id, charm);
       const missing = [...favorites].filter(id => !byId.has(id));
       loadingFavorites = missing.length > 0;

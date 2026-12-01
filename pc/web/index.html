@@ -33,29 +33,23 @@
             <button type="button" class="secondary" data-view="search" aria-pressed="false">搜索</button>
             <button type="button" class="secondary" data-view="favorites" aria-pressed="false">收藏 <span id="favorite-count">0</span></button>
           </div>
-          <div id="catalog-search" hidden>
-            <label class="catalog-keyword"><span class="sr-only">搜索源表</span><input id="search" type="search" placeholder="搜源表，例如 痛击6、3孔、4723"></label>
-            <details id="target-filters" class="target-filters">
-              <summary>自定义技能、点数和孔位</summary>
-              <form id="target-form">
-                <div class="target-filter-row">
-                  <label>护石种类<select name="kind"></select></label>
-                  <label>孔位<select name="slots">
-                    <option value="3">3 孔</option><option value="2">2 孔</option><option value="1">1 孔</option><option value="0">0 孔</option>
-                  </select></label>
-                </div>
-                <div class="target-filter-row target-skill">
-                  <label>第一技能<input name="skill1" list="target-skills1" placeholder="例如 痛击" maxlength="60" required><datalist id="target-skills1"></datalist></label>
-                  <label><span class="sr-only">第一技能</span>点数<input name="points1" type="number" step="1" inputmode="numeric" required></label>
-                </div>
-                <div class="target-filter-row target-skill">
-                  <label>第二技能 <small>选填</small><input name="skill2" list="target-skills2" placeholder="留空只查单技能" maxlength="60"><datalist id="target-skills2"></datalist></label>
-                  <label><span class="sr-only">第二技能</span>点数<input name="points2" type="number" step="1" inputmode="numeric" disabled></label>
-                </div>
-                <button type="submit" id="target-find" disabled>查找护石</button>
-              </form>
-            </details>
-          </div>
+          <form id="target-form" aria-label="按技能和孔位查找护石" hidden>
+            <div class="target-filter-row">
+              <label>护石种类<select name="kind" disabled><option>加载中…</option></select></label>
+              <label>孔位<select name="slots">
+                <option value="3">3 孔</option><option value="2">2 孔</option><option value="1">1 孔</option><option value="0">0 孔</option>
+              </select></label>
+            </div>
+            <div class="target-filter-row target-skill">
+              <label>第一技能<select name="skill1" disabled required><option value="">请选择技能</option></select></label>
+              <label><span class="sr-only">第一技能</span>点数<select name="points1" disabled><option value="">请选择点数</option></select></label>
+            </div>
+            <div class="target-filter-row target-skill">
+              <label>第二技能 <small>选填</small><select name="skill2" disabled><option value="">无第二技能</option></select></label>
+              <label><span class="sr-only">第二技能</span>点数<select name="points2" disabled><option value="">请选择点数</option></select></label>
+            </div>
+            <button type="submit" id="target-find" disabled>查找护石</button>
+          </form>
         </div>
         <p id="results" class="results" role="status">正在加载护石…</p>
         <div id="catalog-table" class="table-scroll" hidden>

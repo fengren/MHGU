@@ -33,15 +33,19 @@ def _display_skill(skill_id: int) -> str:
 
 
 def catalog() -> dict:
+    kinds = []
+    for kind, (category, rarity) in KINDS.items():
+        table = TABLES["kinds"][kind]
+        first = {_display_skill(skill_id): (minimum, maximum) for skill_id, minimum, maximum in table["first"]}
+        second = ({_display_skill(skill_id): (1, maximum) for skill_id, maximum in table["second"]}
+                  if table["second_threshold"] < 100 else {})
+        kinds.append({"id": kind, "name": f"{category}（稀有度 {rarity}）",
+                      "first": list(first), "second": list(second),
+                      "point_ranges": {"first": first, "second": second}})
     return {
         "max_frame": MAX_FRAME,
         "max_search_frames": MAX_SEARCH_FRAMES,
-        "kinds": [
-            {"id": kind, "name": f"{category}（稀有度 {rarity}）",
-             "first": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["first"]],
-             "second": [_display_skill(row[0]) for row in TABLES["kinds"][kind]["second"]]}
-            for kind, (category, rarity) in KINDS.items()
-        ],
+        "kinds": kinds,
     }
 
 
