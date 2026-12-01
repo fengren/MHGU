@@ -41,11 +41,17 @@
               </select></label>
             </div>
             <div class="target-filter-row target-skill">
-              <label>第一技能<select name="skill1" disabled required><option value="">请选择技能</option></select></label>
+              <div>
+                <label for="target-skill1">第一技能</label>
+                <select id="target-skill1" name="skill1" disabled required><option value="">请选择技能</option></select>
+              </div>
               <label><span class="sr-only">第一技能</span>点数<select name="points1" disabled><option value="">请选择点数</option></select></label>
             </div>
             <div class="target-filter-row target-skill">
-              <label>第二技能 <small>选填</small><select name="skill2" disabled><option value="">无第二技能</option></select></label>
+              <div>
+                <label for="target-skill2">第二技能 <small>选填</small></label>
+                <select id="target-skill2" name="skill2" disabled><option value="">无第二技能</option></select>
+              </div>
               <label><span class="sr-only">第二技能</span>点数<select name="points2" disabled><option value="">请选择点数</option></select></label>
             </div>
             <button type="submit" id="target-find" disabled>查找护石</button>

@@ -23,6 +23,7 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/charm-picker.js": ("charm-picker.js", "text/javascript; charset=utf-8"),
+    "/skill-select.js": ("skill-select.js", "text/javascript; charset=utf-8"),
     "/charm-history.js": ("charm-history.js", "text/javascript; charset=utf-8"),
     "/charm-timing.js": ("charm-timing.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),

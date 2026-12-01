@@ -1,4 +1,5 @@
 import {frameTime} from "./charm-timing.js";
+import {searchableSkill} from "./skill-select.js";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("zh-CN");
@@ -11,6 +12,10 @@ export function initPicker({request, onSelect, onTarget}) {
   const rows = $("rows");
   const form = $("target-form");
   const fields = form.elements;
+  const firstSkill = searchableSkill(fields.skill1);
+  const secondSkill = searchableSkill(fields.skill2);
+  firstSkill.sync();
+  secondSkill.sync();
   const submit = $("target-find");
   const views = [...document.querySelectorAll(".catalog-views button")];
   const byId = new Map();
@@ -175,11 +180,13 @@ export function initPicker({request, onSelect, onTarget}) {
     second.replaceChildren(new Option("无第二技能", ""), ...sortedOptions(names));
     second.disabled = names.length === 0;
     second.value = names.includes(preferred) ? preferred : "";
+    secondSkill.sync();
     if (preferred !== second.value) updatePoints(2);
   }
 
   function updateSkills() {
     fields.skill1.replaceChildren(new Option("请选择技能", ""), ...sortedOptions(selectedKind().first));
+    firstSkill.sync();
     updateSecondSkill();
     updatePoints(1);
     updatePoints(2);
