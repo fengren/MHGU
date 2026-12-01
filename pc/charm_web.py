@@ -9,10 +9,11 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from pc.calibration import KINDS, MAX_FRAME, charm_at
 from pc.calibration import catalog as calibration_catalog, search as search_calibration
 from pc.charm_runs import BusyError, Runs
-from pc.charm_timing import initial_timing
-from pc.charms import CATALOG, SOURCE, SOURCE_REVISION
+from pc.charm_timing import FIRST_REACHABLE_FRAME, LAST_REACHABLE_FRAME, initial_timing
+from pc.charms import CATALOG, SOURCE, SOURCE_REVISION, Charm
 from pc.controller import DeviceError
 from pc.mhxx_route import DEFAULT_CONTINUE_WAIT_MS, MAX_CONTINUE_CYCLES, native_parameters
 from pc.serial_ports import explicit_port, workbench_ports
@@ -21,11 +22,22 @@ WEB = Path(__file__).with_name("web")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/charm-picker.js": ("charm-picker.js", "text/javascript; charset=utf-8"),
     "/charm-history.js": ("charm-history.js", "text/javascript; charset=utf-8"),
     "/charm-timing.js": ("charm-timing.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
 }
+
+
+def resolve_target(charm_id: object) -> Charm:
+    if isinstance(charm_id, str):
+        if charm_id in CATALOG:
+            return CATALOG[charm_id]
+        match = re.fullmatch(r"([a-z]+)-(0|[1-9][0-9]{0,7})", charm_id)
+        if match and match[1] in KINDS and int(match[2]) <= MAX_FRAME:
+            return charm_at(match[1], int(match[2]))
+    raise ValueError("请选择清单或搜索结果中的护石。")
 
 
 class Workbench(ThreadingHTTPServer):
@@ -90,6 +102,13 @@ class RequestHandler(BaseHTTPRequestHandler):
                              "charms": [asdict(charm) for charm in CATALOG.values()]})
         elif self.path == "/api/result-skills":
             self._json(200, calibration_catalog())
+        elif self.path.startswith("/api/target/"):
+            try:
+                target = resolve_target(self.path.removeprefix("/api/target/"))
+            except ValueError as exc:
+                self._json(404, {"error": str(exc)})
+            else:
+                self._json(200, self._target(target))
         elif self.path == "/api/ports":
             self._json(200, {"ports": [{"device": name, "description": label}
                                        for name, label in sorted(self.server.ports().items())]})
@@ -97,6 +116,10 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._json(200, self.server.runs.snapshot())
         else:
             self._json(404, {"error": "页面不存在。"})
+
+    def _target(self, charm: Charm) -> dict:
+        pin = self.server.continue_pins.get(charm.id)
+        return {"target": asdict(charm), "timing": initial_timing(charm.frame, pin), "continue_pin": pin}
 
     def _read_json(self) -> dict:
         lengths = self.headers.get_all("Content-Length") or []
@@ -139,6 +162,10 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self._json(200, self.server.runs.check(self._port(payload.get("port"))))
             elif self.path == "/api/result-search":
                 self._json(200, search_calibration(payload))
+            elif self.path == "/api/target-search":
+                result = search_calibration(payload, target_range=(FIRST_REACHABLE_FRAME, min(LAST_REACHABLE_FRAME, MAX_FRAME)))
+                self._json(200, {"count": result["count"],
+                                 "matches": [self._target(charm_at(payload["kind"], frame)) for frame in result["frames"]]})
             elif self.path in ("/api/route", "/api/retry"):
                 retry = self.path == "/api/retry"
                 if payload.get("confirmed") is not True:
@@ -153,11 +180,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                     raise ValueError("选人确认等待请填写秒数或帧数，两者选一。")
                 port = self._port(payload.get("port"))
                 charm_id = payload.get("charm_id")
-                target = None
-                if charm_id is not None:
-                    if not isinstance(charm_id, str) or charm_id not in CATALOG:
-                        raise ValueError("请选择清单中的护石。")
-                    target = CATALOG[charm_id]
+                target = resolve_target(charm_id) if charm_id is not None else None
                 cycles = self.server.continue_pins.get(charm_id, payload.get("continue_cycles", 0))
                 route = native_parameters(wait_ms=payload.get("wait_ms", 0), wait_frames=payload.get("wait_frames"),
                                           continue_wait_ms=payload.get("continue_wait_ms", DEFAULT_CONTINUE_WAIT_MS),

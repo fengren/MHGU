@@ -24,20 +24,51 @@
     <div class="workspace">
       <section class="panel catalog" aria-labelledby="catalog-heading">
         <div class="panel-head">
-          <div><p class="eyebrow">01 / 目标</p><h2 id="catalog-heading">护石清单</h2></div>
+          <div><p class="eyebrow">01 / 目标</p><h2 id="catalog-heading">选择护石</h2></div>
           <a id="source" class="source" target="_blank" rel="noreferrer" hidden>查看日文源表 ↗</a>
         </div>
-        <div class="filters">
-          <label><span class="sr-only">搜索护石</span><input id="search" type="search" placeholder="搜索技能、孔位或帧号"></label>
-          <label><span class="sr-only">护石种类</span><select id="kind"><option value="">全部种类</option><option value="weathered">风化</option><option value="timeworn">陈旧</option><option value="shining">发光</option></select></label>
+        <div class="catalog-toolbar">
+          <div class="catalog-views" role="group" aria-label="护石清单视图">
+            <button type="button" class="secondary" data-view="recommended" aria-pressed="true">推荐</button>
+            <button type="button" class="secondary" data-view="search" aria-pressed="false">搜索</button>
+            <button type="button" class="secondary" data-view="favorites" aria-pressed="false">收藏 <span id="favorite-count">0</span></button>
+          </div>
+          <div id="catalog-search" hidden>
+            <label class="catalog-keyword"><span class="sr-only">搜索源表</span><input id="search" type="search" placeholder="搜源表，例如 痛击6、3孔、4723"></label>
+            <details id="target-filters" class="target-filters">
+              <summary>自定义技能、点数和孔位</summary>
+              <form id="target-form">
+                <div class="target-filter-row">
+                  <label>护石种类<select name="kind"></select></label>
+                  <label>孔位<select name="slots">
+                    <option value="3">3 孔</option><option value="2">2 孔</option><option value="1">1 孔</option><option value="0">0 孔</option>
+                  </select></label>
+                </div>
+                <div class="target-filter-row target-skill">
+                  <label>第一技能<input name="skill1" list="target-skills1" placeholder="例如 痛击" maxlength="60" required><datalist id="target-skills1"></datalist></label>
+                  <label><span class="sr-only">第一技能</span>点数<input name="points1" type="number" step="1" inputmode="numeric" required></label>
+                </div>
+                <div class="target-filter-row target-skill">
+                  <label>第二技能 <small>选填</small><input name="skill2" list="target-skills2" placeholder="留空只查单技能" maxlength="60"><datalist id="target-skills2"></datalist></label>
+                  <label><span class="sr-only">第二技能</span>点数<input name="points2" type="number" step="1" inputmode="numeric" disabled></label>
+                </div>
+                <button type="submit" id="target-find" disabled>查找护石</button>
+              </form>
+            </details>
+          </div>
         </div>
         <p id="results" class="results" role="status">正在加载护石…</p>
-        <div class="table-scroll">
+        <div id="catalog-table" class="table-scroll" hidden>
           <table>
-            <thead><tr><th scope="col">护石 / 技能</th><th scope="col">孔位</th><th scope="col">目标帧</th><th scope="col">源表时间</th></tr></thead>
+            <thead><tr><th scope="col">护石 / 技能</th><th scope="col">孔位</th><th scope="col">目标帧</th><th scope="col" class="charm-time">乱数时间</th><th scope="col">收藏</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
+        <div id="target-pages" class="catalog-pages" hidden>
+          <button type="button" id="target-prev" class="secondary">上一页</button>
+          <button type="button" id="target-next" class="secondary">下一页</button>
+        </div>
+        <p id="favorite-notice" class="sr-only" role="status"></p>
       </section>
       <section class="panel setup" aria-labelledby="setup-heading">
         <div class="panel-head"><div><p class="eyebrow">02 / 执行</p><h2 id="setup-heading">自动炼金</h2></div></div>

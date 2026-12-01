@@ -1,11 +1,12 @@
 import {initHistory} from "./charm-history.js";
+import {initPicker} from "./charm-picker.js";
 import {continueRngAdvance} from "./charm-timing.js";
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat("zh-CN");
 const activeStates = new Set(["executing", "stopping"]);
 const state = {
-  charms: [], catalogReady: false, target: null, readyPort: "", routeReady: false, retryReady: false, frameWaitReady: false,
+  target: null, readyPort: "", routeReady: false, retryReady: false, frameWaitReady: false,
   run: {state: "idle"}, pending: false, feedback: "", actionVersion: 0,
   manualTiming: false, appliedPlan: null, continuePins: {}, initialTiming: {},
 };
@@ -36,47 +37,6 @@ async function api(path, body) {
   });
   if (!reply.ok) throw new Error(result?.error || "请求失败，请重试。");
   return result;
-}
-
-function sourceTime(charm) {
-  const parts = charm.source_time.match(/^(\d+)d (\d+)h (\d+)m (\d+)s (\d+)f$/);
-  if (!parts) return charm.source_time;
-  const [, d, h, m, s, f] = parts.map(Number);
-  return (d ? d + "天 " : "") + (h ? h + "时 " : "") + m + "分 " + s + "秒 " + f + "帧";
-}
-
-function renderRows() {
-  const search = $("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const filtered = state.charms.filter(charm => {
-    const haystack = [charm.name, charm.skills, charm.category + "护石", charm.frame, number.format(charm.frame),
-      "S" + charm.slots, charm.slots + "孔"].join(" ").toLowerCase();
-    return (!$("kind").value || charm.kind === $("kind").value) && search.every(term => haystack.includes(term));
-  });
-  const fragment = document.createDocumentFragment();
-  for (const charm of filtered) {
-    const row = document.createElement("tr");
-    const cell = row.insertCell();
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "target";
-    button.dataset.charm = charm.id;
-    button.append(charm.skills);
-    const category = document.createElement("small");
-    category.textContent = charm.category + "护石";
-    button.append(category);
-    cell.append(button);
-    row.insertCell().textContent = charm.slots + "孔";
-    row.insertCell().textContent = number.format(charm.frame);
-    row.insertCell().textContent = sourceTime(charm);
-    fragment.append(row);
-  }
-  $("rows").replaceChildren(fragment);
-  if (state.catalogReady) {
-    $("results").textContent = filtered.length
-      ? "显示 " + filtered.length + " / " + state.charms.length + " 条"
-      : "没有匹配的护石，试试其他技能或帧号。";
-  }
-  renderControls();
 }
 
 function routeSettings() {
@@ -186,16 +146,11 @@ function renderControls() {
     state.appliedPlan = plan;
   }
   const timingReady = !state.target || state.manualTiming || hasPlan;
-  for (const button of $("rows").querySelectorAll("button")) {
-    const chosen = button.dataset.charm === selected?.id;
-    button.closest("tr").dataset.selected = chosen;
-    button.setAttribute("aria-pressed", chosen);
-    button.disabled = active || state.pending;
-  }
+  picker.updateSelection(selected?.id, busy);
   $("selection").textContent = selected ? selected.skills + " · " + selected.slots + "孔" : "从清单中选择护石";
   $("target-details").hidden = !selected;
   if (selected) $("target-details").textContent = selected.category + " · 第 " + number.format(selected.frame) +
-    " 帧 · 源表命中帧数 " + selected.hit_frames;
+    " 帧" + (selected.hit_frames == null ? "" : " · 源表命中帧数 " + selected.hit_frames);
   $("settings").disabled = active || state.pending;
   $("check").disabled = !$("port").value;
   const boardReady = Boolean($("port").value && state.readyPort === $("port").value);
@@ -342,16 +297,6 @@ async function poll() {
   }
 }
 
-$("search").addEventListener("input", renderRows);
-$("kind").addEventListener("change", renderRows);
-$("rows").addEventListener("click", event => {
-  const button = event.target.closest("button");
-  if (!button || button.disabled) return;
-  state.target = state.charms.find(charm => charm.id === button.dataset.charm);
-  state.manualTiming = false;
-  state.appliedPlan = null;
-  renderControls();
-});
 $("port").addEventListener("change", () => {
   state.readyPort = "";
   state.routeReady = state.retryReady = state.frameWaitReady = false;
@@ -424,6 +369,18 @@ const history = initHistory({
     renderControls();
   },
 });
+const picker = initPicker({
+  request: api,
+  onSelect(target) {
+    state.target = target;
+    state.manualTiming = false;
+    state.appliedPlan = null;
+    renderControls();
+  },
+  onTarget(target, timing) {
+    state.initialTiming[target.id] = timing;
+  },
+});
 function startRoute(event) {
   if (event.currentTarget.disabled) return;
   const timing = runSettings(history.planFor(state.target));
@@ -438,15 +395,13 @@ $("route-retry").addEventListener("click", startRoute);
 $("stop").addEventListener("click", () => action("stop", {}));
 
 api("charms").then(result => {
-  state.charms = result.charms;
   state.continuePins = result.continue_pins ?? {};
   state.initialTiming = result.initial_timing ?? {};
-  state.catalogReady = true;
   $("source").href = result.source;
   $("source").hidden = false;
-  renderRows();
+  picker.load(result.charms);
 }).catch(() => {
-  $("results").textContent = "加载护石清单失败，请刷新页面。";
+  picker.showLoadError();
 });
 scanPorts();
 poll();

@@ -31,18 +31,34 @@ h2 { margin: 0; font-size: 1.4rem; }
 .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 12px; }
 .source { color: var(--green); text-underline-offset: 3px; font-size: .84rem; white-space: nowrap; }
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0 18px; }
+.catalog-toolbar { margin: 0 18px; }
+.catalog-views { display: flex; gap: 6px; margin-bottom: 8px; }
+.catalog-views button { flex: 1; }
+.catalog-views button[aria-pressed="true"] { color: white; background: var(--green); border-color: var(--green); }
+#favorite-count { margin-left: 4px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.catalog-keyword { display: block; }
+.target-filters { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: #f7f9fa; }
+.target-filters summary { color: var(--green); font-size: .86rem; font-weight: 700; cursor: pointer; }
+#target-form { display: grid; gap: 6px; margin-top: 8px; }
+.target-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.target-filter-row.target-skill { grid-template-columns: minmax(0, 1fr) minmax(58px, .34fr); }
+.target-filter-row label { min-width: 0; font-size: .82rem; }
+.target-filter-row small { color: var(--muted); }
+.target-filter-row input, .target-filter-row select { margin-top: 3px; }
+#target-find { justify-self: start; margin-top: 2px; }
 input, select, button { font: inherit; }
 input:not([type=checkbox]), select { width: 100%; min-width: 0; border: 1px solid #bdc7bc; border-radius: 6px; padding: 7px 9px; color: var(--ink); background: white; min-height: 38px; }
 input::placeholder { color: #63706a; }
 button, a, input, select { outline-offset: 3px; }
 :focus-visible { outline: 2px solid #176757; }
 .results { font-size: .83rem; color: var(--muted); margin: 10px 18px 7px; }
+.results[data-error="true"] { color: var(--danger); }
+.catalog-pages { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 18px; border-top: 1px solid var(--line); }
 .table-scroll { overflow: auto; max-height: min(64vh, 620px); border-radius: 0 0 12px 12px; }
 @media (width > 790px) {
   .catalog { align-self: stretch; display: flex; flex-direction: column; }
   /* Keep the table rows from sizing the grid; the controls set the shared height. */
-  .catalog > .table-scroll { flex: 1; min-height: 0; max-height: none; contain: size; }
+  .catalog > .table-scroll { flex: 1; min-height: 200px; max-height: none; contain: size; }
 }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px 12px; text-align: left; border-top: 1px solid var(--line); }
@@ -67,6 +83,8 @@ fieldset { margin: 0 18px; border: 0; padding: 0; min-width: 0; }
 .port-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin-bottom: 4px; }
 button:not(.target) { border: 1px solid transparent; border-radius: 6px; padding: 7px 11px; cursor: pointer; min-height: 38px; font-weight: 720; background: var(--green); color: white; }
 button.secondary { background: var(--surface); color: var(--green); border-color: #bdc7bc; }
+button.charm-star { min-width: 36px; min-height: 34px; padding: 3px 5px; font-size: 1rem; }
+button.charm-star[aria-pressed="true"] { color: #77500c; background: #fbefce; border-color: #dec180; }
 button.stop:not(:disabled) { color: var(--danger); border-color: #d5b2ad; }
 button:disabled { opacity: .52; cursor: default; }
 .route-controls { border-block: 1px solid var(--line); margin-top: 12px; padding: 10px 0 12px; }
@@ -151,6 +169,8 @@ footer { padding: 15px 0 20px; font-size: .78rem; color: var(--muted); }
   th:last-child, td:last-child { padding-right: 10px; }
 }
 @media (max-width: 520px) {
+  .catalog .charm-time { display: none; }
+  .catalog-toolbar { margin-inline: 12px; }
   #history-dialog { --record-padding: 16px; }
   .record-skills { grid-template-columns: minmax(0, 1fr); }
   .record-lookup { grid-template-columns: minmax(0, 1fr); }

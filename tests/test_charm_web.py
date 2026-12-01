@@ -107,7 +107,7 @@ def web_call(server, path, payload=None, origin=None, extra_headers=None):
     if origin != "":
         headers["Origin"] = origin if origin is not None else server.origin
     headers.update(extra_headers or {})
-    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
     try:
         connection.request("GET" if payload is None else "POST", path,
                            None if payload is None else json.dumps(payload), headers)
@@ -119,6 +119,36 @@ def web_call(server, path, payload=None, origin=None, extra_headers=None):
 
 @unittest.skipUnless(pty is not None, "requires a POSIX pseudo-terminal")
 class WorkbenchTest(unittest.TestCase):
+    def test_custom_search_target_survives_service_restart_and_can_run(self):
+        charm_id = "weathered-1725"
+        with serial_fixture() as (server, _, traffic):
+            code, result = web_call(server, "/api/target-search", {
+                "kind": "weathered", "skill1": "绝境", "points1": 4, "skill2": "回复量", "points2": 2, "slots": 0,
+            })
+            self.assertEqual(code, 200)
+            match = next(item for item in result["matches"] if item["target"]["id"] == charm_id)
+            self.assertEqual(match["target"]["skills"], "绝境4 回复量2")
+            self.assertEqual(match["target"]["slots"], 0)
+            self.assertEqual(match["timing"]["wait_ms"], 400)
+            self.assertEqual(traffic, [])
+
+        # A stored favorite contains only its ID. It must work in a fresh workbench.
+        with serial_fixture(fast_route=True) as (server, port, traffic):
+            self.assertEqual(web_call(server, f"/api/target/{charm_id}"), (200, match))
+            self.assertEqual(web_call(server, "/api/target/weathered-10000001")[0], 404)
+            payload = {"port": port, "confirmed": True, "charm_id": charm_id,
+                       "wait_ms": match["timing"]["wait_ms"], "continue_wait_ms": 267}
+            self.assertEqual(web_call(server, "/api/route", payload | {"charm_id": "missing-1725"})[0], 400)
+            self.assertEqual(traffic, [])
+            code, run = web_call(server, "/api/route", payload)
+            self.assertEqual(code, 202)
+            self.assertEqual(run["target"], match["target"])
+            deadline = time.monotonic() + 3
+            while not any(row["cmd"] == "RUN_MHXX_ROUTE" for row in traffic) and time.monotonic() < deadline:
+                time.sleep(0.025)
+            sent, = [row for row in traffic if row["cmd"] == "RUN_MHXX_ROUTE"]
+            self.assertEqual(sent["wait_ms"], 400)
+
     def test_continue_pin_overrides_a_stale_browser_for_both_launch_buttons(self):
         charm = "weathered-4723"
         with serial_fixture(fast_route=True, continue_pins={charm: 4}) as (server, port, traffic):

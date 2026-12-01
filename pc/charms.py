@@ -34,7 +34,7 @@ class Charm:
     slots: int
     frame: int
     source_time: str
-    hit_frames: int
+    hit_frames: int | None
 
 
 def parse_catalog(markdown: str) -> dict[str, Charm]:
