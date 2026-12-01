@@ -9,6 +9,7 @@ WORKBENCH_FILES = (
     "start-windows.cmd",
     "requirements.txt",
     "README.md",
+    "CHANGELOG.md",
     ".agents/skills/mhgu-control/SKILL.md",
     ".agents/skills/mhgu-control/agents/openai.yaml",
     "docs/windows-workbench.md",
