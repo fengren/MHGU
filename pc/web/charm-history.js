@@ -7,7 +7,7 @@ const signed = new Intl.NumberFormat("zh-CN", {signDisplay: "exceptZero"});
 const date = new Intl.DateTimeFormat("zh-CN", {dateStyle: "short", timeStyle: "short"});
 const sec = ms => fmt.format(ms / 1000) + " 秒";
 const ms = input => Math.round(input.valueAsNumber * 1000);
-const describeTiming = timing => `Continue 等待 ${sec(timing.continue_wait_ms)}，A/B 连按 ${timing.continue_cycles} 次，` +
+const describeTiming = timing => `Continue 等待 ${sec(timing.continue_wait_ms)}，A/B 连按 ${fmt.format(timing.continue_cycles)} 次，` +
   `读档前等待 ${timing.wait_frames === null ? sec(timing.wait_ms) : `${fmt.format(timing.wait_frames)} 帧（${sec(timing.wait_ms)}）`}`;
 const inputNames = ["kind", "skill1", "points1", "skill2", "points2", "slots"];
 const categories = {weathered: "风化", timeworn: "陈旧", shining: "发光", mystery: "谜之"};
@@ -55,8 +55,12 @@ export function initHistory({request, lastRun, settings, pinnedCycles, initialTi
     el("apply").disabled = blocked || !canRestore;
     if (active) return message("plan", `本轮已下发：${describeTiming(timing)}。`);
     if (!target) return message("plan", "选择目标护石后自动计算等待和 A/B 次数。");
-    if (manual) return message("plan", timing ? `将按手动参数下发：${describeTiming(timing)}。` : "请检查手动设置的等待时间和连按次数。");
     if (!plan) return message("plan", "工作台未返回目标参数，请检查服务版本并刷新。", true);
+    if (manual) {
+      const cyclesSource = pinnedCycles(target) !== null ? "" : (plan.source === "target" ?
+        "A/B 次数按目标帧计算。" : `A/B 次数根据参考记录（${fmt.format(plan.referenceFrame)} 帧）计算。`);
+      return message("plan", timing ? `使用手动等待：${describeTiming(timing)}。${cyclesSource}` : "请检查手动设置的等待时间。");
+    }
     if (plan.source === "target") {
       if (plan.reason) return message("plan", plan.reason, true);
       return message("plan", `按目标帧估算：${describeTiming(timing)}。录入实测护石后自动校准。`);

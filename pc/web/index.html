@@ -91,6 +91,7 @@
             <div class="timing-plan">
               <strong>目标参数</strong>
               <p id="history-plan" class="hint" role="status"></p>
+              <p id="continue-pin" class="hint" hidden></p>
               <button id="history-apply" type="button" class="secondary" disabled hidden>恢复自动计算</button>
               <details id="advanced-timing" class="advanced-timing">
                 <summary>高级设置 · 手动调整</summary>
@@ -103,11 +104,9 @@
                   </div>
                 </div>
                 <p id="route-wait-help" class="hint">游戏内确认读档前的等待。填 0 会立即确认。</p>
-                <div class="manual-continue fields">
+                <div class="fields">
                   <label>Continue 等待（秒）<input id="continue-wait" type="number" min="0" max="900" step="0.001" value="14.9" required></label>
-                  <label>A/B 连按次数<input id="continue-cycles" type="number" min="0" max="10000" step="1" value="0" required aria-describedby="continue-pin"></label>
                 </div>
-                <p id="continue-pin" class="hint" hidden></p>
               </details>
             </div>
             <p id="route-note" class="hint" role="status"></p>

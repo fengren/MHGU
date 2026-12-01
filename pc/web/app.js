@@ -16,7 +16,6 @@ const timingInputs = {
   "route-wait": "mhgu-route-wait-seconds",
   "route-wait-frames": "mhgu-route-wait-frames",
   "continue-wait": "mhgu-continue-wait-seconds",
-  "continue-cycles": "mhgu-continue-cycles",
 };
 const waitUnitKey = "mhgu-route-wait-unit";
 const waitInput = unit => $(unit === "frames" ? "route-wait-frames" : "route-wait");
@@ -39,23 +38,26 @@ async function api(path, body) {
   return result;
 }
 
-function routeSettings() {
+function routeSettings(continueCycles) {
   const unit = $("route-wait-unit").value;
   const wait = waitInput(unit);
-  if ([wait, $("continue-wait"), $("continue-cycles")].some(input => !input.validity.valid)) return null;
+  if ([wait, $("continue-wait")].some(input => !input.validity.valid)) return null;
   const frames = unit === "frames" ? wait.valueAsNumber : null;
   return {
     wait_ms: frames === null ? Math.round(wait.valueAsNumber * 1000) : frameWaitMs(frames),
     wait_frames: frames,
     continue_wait_ms: Math.round($("continue-wait").valueAsNumber * 1000),
-    continue_cycles: pinnedCycles(state.target) ?? $("continue-cycles").valueAsNumber,
+    continue_cycles: continueCycles,
   };
 }
 
 function runSettings(plan) {
-  if (!state.target || state.manualTiming) return routeSettings();
-  if (!plan || plan.reason) return null;
-  const {wait_ms, continue_wait_ms, continue_cycles} = plan;
+  if (!state.target) return routeSettings(0);
+  if (!plan) return null;
+  const continue_cycles = pinnedCycles(state.target) ?? plan.continue_cycles;
+  if (state.manualTiming) return routeSettings(continue_cycles);
+  if (plan.reason) return null;
+  const {wait_ms, continue_wait_ms} = plan;
   const frames = $("route-wait-unit").value === "frames" ? Math.round(wait_ms * 30 / 1000) : null;
   return {wait_ms: frames === null ? wait_ms : frameWaitMs(frames), wait_frames: frames, continue_wait_ms, continue_cycles};
 }
@@ -137,15 +139,13 @@ function renderControls() {
   const busy = active || state.pending;
   const selected = active && state.run.target ? state.run.target : state.target;
   const pin = pinnedCycles(selected);
-  $("continue-cycles").readOnly = pin !== null;
-  if (pin !== null && $("continue-cycles").valueAsNumber !== pin) $("continue-cycles").value = pin;
   const plan = history.planFor(selected);
   const hasPlan = Boolean(plan && !plan.reason);
   if (!busy && !state.manualTiming && hasPlan && state.appliedPlan !== plan) {
     fillTiming(plan);
     state.appliedPlan = plan;
   }
-  const timingReady = !state.target || state.manualTiming || hasPlan;
+  const timingReady = !state.target || (state.manualTiming ? Boolean(plan) : hasPlan);
   picker.updateSelection(selected?.id, busy);
   $("selection").textContent = selected ? selected.skills + " · " + selected.slots + "孔" : "从清单中选择护石";
   $("target-details").hidden = !selected;
@@ -165,7 +165,7 @@ function renderControls() {
   const waitHelp = useFrames ? "游戏内确认读档前的等待。每秒 30 帧，可填 0–27000 帧。" :
     "游戏内确认读档前的等待。填 0 会立即确认。";
   if ($("route-wait-help").textContent !== waitHelp) $("route-wait-help").textContent = waitHelp;
-  const pinNote = pin === null ? "" : `工作台固定此目标的 A/B 连按为 ${pin} 次。`;
+  const pinNote = pin === null ? "" : `此目标使用工作台预设的 A/B 连按：${number.format(pin)} 次。`;
   $("continue-pin").hidden = pin === null;
   if ($("continue-pin").textContent !== pinNote) $("continue-pin").textContent = pinNote;
   const canStart = canUseBoard && state.routeReady && timingReady && timing !== null && (!useFrames || state.frameWaitReady);
@@ -182,7 +182,7 @@ function renderControls() {
   else if (!$("port").value) routeNote = "接上 ESP32 后，刷新并选择串口。";
   else if (!boardReady) routeNote = "请先点上方「检测」，等页面显示「手柄已就绪」。";
   else if (!state.routeReady) routeNote = "当前手柄固件不支持自动炼金，请更新固件后重新检测。";
-  else if (!timing) routeNote = "请检查等待参数和连按次数。";
+  else if (!timing) routeNote = "请检查等待时间。";
   else if (useFrames && !state.frameWaitReady) routeNote = "当前固件不支持按帧等待，请在「高级设置」中切换为秒，或更新固件。";
   else if (!state.retryReady) routeNote = "可以开始自动炼金。使用「退出重试」需要更新固件。";
   else routeNote = "手柄已就绪，可以开始。";
@@ -309,7 +309,7 @@ function saveTiming() {
   try {
     localStorage.setItem(waitUnitKey, $("route-wait-unit").value);
     for (const [id, key] of Object.entries(timingInputs)) {
-      if (!$(id).readOnly && $(id).validity.valid) localStorage.setItem(key, $(id).value);
+      if ($(id).validity.valid) localStorage.setItem(key, $(id).value);
     }
   } catch { /* The controls still work without browser storage. */ }
 }
@@ -354,7 +354,6 @@ function fillTiming(timing) {
   $("route-wait").value = timing.wait_ms / 1000;
   $("route-wait-frames").value = Math.round(timing.wait_ms * 30 / 1000);
   $("continue-wait").value = timing.continue_wait_ms / 1000;
-  $("continue-cycles").value = timing.continue_cycles;
   saveTiming();
 }
 const history = initHistory({

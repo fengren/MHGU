@@ -107,7 +107,6 @@ button:disabled { opacity: .52; cursor: default; }
 .advanced-timing { margin-top: 8px; font-size: .85rem; }
 .advanced-timing summary { cursor: pointer; color: var(--muted); }
 .advanced-timing[open] summary { margin-bottom: 10px; }
-.manual-continue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .history { margin-top: 20px; }
 .history .panel-head { flex-wrap: wrap; }
 .history-note { margin: 0 18px 12px; }
