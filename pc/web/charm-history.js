@@ -8,7 +8,7 @@ const date = new Intl.DateTimeFormat("zh-CN", {dateStyle: "short", timeStyle: "s
 const sec = ms => fmt.format(ms / 1000) + " 秒";
 const ms = input => Math.round(input.valueAsNumber * 1000);
 const describeTiming = timing => `Continue 等待 ${sec(timing.continue_wait_ms)}，A/B 连按 ${timing.continue_cycles} 次，` +
-  `选人等待 ${timing.wait_frames === null ? sec(timing.wait_ms) : `${fmt.format(timing.wait_frames)} 帧`}`;
+  `读档前等待 ${timing.wait_frames === null ? sec(timing.wait_ms) : `${fmt.format(timing.wait_frames)} 帧（${sec(timing.wait_ms)}）`}`;
 const inputNames = ["kind", "skill1", "points1", "skill2", "points2", "slots"];
 const categories = {weathered: "风化", timeworn: "陈旧", shining: "发光", mystery: "谜之"};
 
@@ -59,7 +59,7 @@ export function initHistory({request, lastRun, settings, pinnedCycles, initialTi
     if (!plan) return message("plan", "工作台未返回目标参数，请检查服务版本并刷新。", true);
     if (plan.source === "target") {
       if (plan.reason) return message("plan", plan.reason, true);
-      return message("plan", `将按目标帧估算下发：${describeTiming(timing)}。可以直接开始，实测结果可用于修正下一轮。`);
+      return message("plan", `按目标帧估算：${describeTiming(timing)}。录入实测护石后自动校准。`);
     }
     const {deltaFrames, count, excluded, referenceFrame, reason, titleChanged, cyclesChanged} = plan;
     const direction = deltaFrames > 0 ? "提前" : "晚于";
@@ -69,7 +69,7 @@ export function initHistory({request, lastRun, settings, pinnedCycles, initialTi
     if (reason) return message("plan", difference + reason + source);
     const caution = cyclesChanged ? "连按每次推进量会波动，下一轮请核对结果。" :
       titleChanged ? "改变 Continue 时点可能改变推进量，下一轮请核对结果。" : "";
-    message("plan", `将按实测计划下发：${describeTiming(timing)}。${source}${caution}`);
+    message("plan", `按实测校准：${describeTiming(timing)}。${source}${caution}`);
   }
 
   function button(label, action) {
@@ -271,7 +271,10 @@ export function initHistory({request, lastRun, settings, pinnedCycles, initialTi
         frame, label, input, wait_ms: ms(el("wait")),
         continue_wait_ms: ms(el("continue")), continue_cycles: el("cycles").valueAsNumber};
       const next = editing ? records.map(entry => entry.id === editing.id ? saved : entry) : [saved, ...records];
-      if (update(next)) dialog.close();
+      if (update(next)) {
+        if (!editing && frame !== null && target) useAutomatic();
+        dialog.close();
+      }
     } catch (error) {
       message("search-status", error.message, true);
     }

@@ -15,8 +15,8 @@ ROUTE_PHASES = {
     "closing": (1, "正在关闭游戏，准备开始下一轮。"),
     "opening": (1, "正在打开游戏，按原脚本连按进入菜单。"),
     "continue_wait": (1, "正在执行 Continue 菜单等待。"),
-    "selecting": (1, "正在执行 Continue 连按和选人。"),
-    "confirm_wait": (1, "正在执行选人确认等待，等待结束后才发送确认按键。"),
+    "selecting": (1, "正在执行 Continue 连按并进入存档确认。"),
+    "confirm_wait": (1, "正在等待，结束后将确认读档。"),
     "loading": (1, "已进入读档步骤；原脚本留有 11 秒加载时间。"),
     "meld": (2, "正在与炼金婆婆交互并提交护石。"),
     "quest": (3, "正在执行鹿角任务并返回村落。"),
@@ -193,7 +193,7 @@ class Runs:
                     target = run.route.get("wait_frames")
                     left = reply.get("route_remaining_frames")
                     if reply.get("route_phase") == "confirm_wait" and target is not None and type(left) is int and 0 <= left <= target:
-                        message = f"ESP32 正在等待选人确认：{target - left} / {target} 帧。"
+                        message = f"读档前等待：{target - left} / {target} 帧。"
                     run.stage, run.message = index, message
                     remaining = reply.get("route_remaining_ms", 0)
                     run.route_remaining_ms = remaining if type(remaining) is int and 0 < remaining <= 900000 else 0

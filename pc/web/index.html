@@ -88,26 +88,27 @@
           <div class="route-controls">
             <p id="route-start-screen" class="hint">游戏已关闭时，在 Switch 主界面选中游戏图标再开始。</p>
             <p id="route-retry-screen" class="hint">游戏仍在前台时可「退出重试」，放弃本轮未保存的进度。</p>
-            <div class="fields">
-              <label for="route-wait" id="route-wait-label">选人确认等待</label>
-              <div class="wait-unit-row">
-                <input id="route-wait" type="number" min="0" max="900" step="0.001" value="0" required aria-describedby="route-wait-help">
-                <input id="route-wait-frames" type="number" min="0" max="27000" step="1" inputmode="numeric" value="0" required aria-describedby="route-wait-help" hidden>
-                <select id="route-wait-unit" aria-label="选人确认等待单位"><option value="seconds">秒</option><option value="frames">帧</option></select>
-              </div>
-            </div>
-            <p id="route-wait-help" class="hint">对应原脚本的 wait_ms。填 0 会直接确认。</p>
-            <details id="continue-settings" class="continue-settings">
-              <summary>Continue 参数 <span id="continue-summary"></span></summary>
-              <div class="history-fields fields">
-                <label>菜单等待（秒）<input id="continue-wait" type="number" min="0" max="900" step="0.001" value="14.9" required></label>
-                <label>A/B 连按次数<input id="continue-cycles" type="number" min="0" max="10000" step="1" value="0" required></label>
-              </div>
-            </details>
             <div class="timing-plan">
               <strong>目标参数</strong>
               <p id="history-plan" class="hint" role="status"></p>
               <button id="history-apply" type="button" class="secondary" disabled hidden>恢复自动计算</button>
+              <details id="advanced-timing" class="advanced-timing">
+                <summary>高级设置 · 手动调整</summary>
+                <div class="fields">
+                  <label for="route-wait" id="route-wait-label">读档前等待</label>
+                  <div class="wait-unit-row">
+                    <input id="route-wait" type="number" min="0" max="900" step="0.001" value="0" required aria-describedby="route-wait-help">
+                    <input id="route-wait-frames" type="number" min="0" max="27000" step="1" inputmode="numeric" value="0" required aria-describedby="route-wait-help" hidden>
+                    <select id="route-wait-unit" aria-label="读档前等待单位"><option value="seconds">秒</option><option value="frames">帧</option></select>
+                  </div>
+                </div>
+                <p id="route-wait-help" class="hint">游戏内确认读档前的等待。填 0 会立即确认。</p>
+                <div class="manual-continue fields">
+                  <label>Continue 等待（秒）<input id="continue-wait" type="number" min="0" max="900" step="0.001" value="14.9" required></label>
+                  <label>A/B 连按次数<input id="continue-cycles" type="number" min="0" max="10000" step="1" value="0" required aria-describedby="continue-pin"></label>
+                </div>
+                <p id="continue-pin" class="hint" hidden></p>
+              </details>
             </div>
             <p id="route-note" class="hint" role="status"></p>
             <div class="route-actions">
@@ -156,7 +157,7 @@
       <p id="history-status" class="hint history-note" role="status"></p>
       <div id="history-table" class="table-scroll" hidden>
         <table>
-          <thead><tr><th scope="col">实际护石</th><th scope="col">对应时间 / 帧</th><th scope="col">距目标（帧）</th><th scope="col">Continue 等待</th><th scope="col">选人等待</th><th scope="col">A/B 次数</th><th scope="col">操作</th></tr></thead>
+          <thead><tr><th scope="col">实际护石</th><th scope="col">对应时间 / 帧</th><th scope="col">距目标（帧）</th><th scope="col">Continue 等待</th><th scope="col">读档前等待</th><th scope="col">A/B 次数</th><th scope="col">操作</th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>
       </div>
@@ -172,7 +173,7 @@
             <legend>本轮等待</legend>
             <div class="record-grid record-waits">
               <label>Continue 等待 <small>秒</small><input id="history-continue" type="number" inputmode="decimal" min="0" max="900" step="0.001" required></label>
-              <label>选人等待 <small>秒</small><input id="history-wait" type="number" inputmode="decimal" min="0" max="900" step="0.001" required></label>
+              <label>读档前等待 <small>秒</small><input id="history-wait" type="number" inputmode="decimal" min="0" max="900" step="0.001" required></label>
               <label>A/B 连按 <small>次</small><input id="history-cycles" type="number" inputmode="numeric" min="0" max="10000" step="1" required></label>
             </div>
             <p id="history-wait-source" class="hint"></p>

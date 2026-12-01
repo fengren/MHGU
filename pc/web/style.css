@@ -102,11 +102,12 @@ button:disabled { opacity: .52; cursor: default; }
 .frame-clock-value { font-size: .82rem; white-space: nowrap; }
 #elapsed-value, #rng-value { font-size: 1.3rem; font-weight: 760; font-variant-numeric: tabular-nums; }
 #frame-state { margin: 3px 0 4px; color: var(--green); }
-.continue-settings { margin: 10px 0; font-size: .85rem; }
-.continue-settings summary { cursor: pointer; }
-#continue-summary { color: var(--muted); }
 .timing-plan { padding: 10px 12px; margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
 .timing-plan p { margin-top: 4px; }
+.advanced-timing { margin-top: 8px; font-size: .85rem; }
+.advanced-timing summary { cursor: pointer; color: var(--muted); }
+.advanced-timing[open] summary { margin-bottom: 10px; }
+.manual-continue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .history { margin-top: 20px; }
 .history .panel-head { flex-wrap: wrap; }
 .history-note { margin: 0 18px 12px; }
@@ -114,7 +115,6 @@ button:disabled { opacity: .52; cursor: default; }
 .history-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 td.history-actions { display: table-cell; white-space: nowrap; }
 td.history-actions button + button { margin-left: 6px; }
-.history-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr)); gap: 8px; margin-top: 8px; }
 #history-dialog {
   width: min(620px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);

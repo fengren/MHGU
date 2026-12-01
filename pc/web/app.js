@@ -162,12 +162,12 @@ function renderControls() {
     continue_cycles: state.run.continue_cycles,
   } : runSettings(plan);
   const useFrames = $("route-wait-unit").value === "frames";
-  const waitHelp = useFrames ? (timing ? `ESP32 按 30 帧/秒计时，约 ${(timing.wait_ms / 1000).toFixed(3)} 秒。` : "ESP32 按 30 帧/秒计时，请输入 0–27000 的整数。") :
-    "对应原脚本的 wait_ms。填 0 会直接确认。";
+  const waitHelp = useFrames ? "游戏内确认读档前的等待。每秒 30 帧，可填 0–27000 帧。" :
+    "游戏内确认读档前的等待。填 0 会立即确认。";
   if ($("route-wait-help").textContent !== waitHelp) $("route-wait-help").textContent = waitHelp;
-  const pinNote = pin === null ? "" : ` · 控制台固定 A/B ${pin} 次`;
-  const note = (timing ? `· ${timing.continue_wait_ms / 1000} 秒 / ${timing.continue_cycles} 次` : "· 请检查参数") + pinNote;
-  if ($("continue-summary").textContent !== note) $("continue-summary").textContent = note;
+  const pinNote = pin === null ? "" : `工作台固定此目标的 A/B 连按为 ${pin} 次。`;
+  $("continue-pin").hidden = pin === null;
+  if ($("continue-pin").textContent !== pinNote) $("continue-pin").textContent = pinNote;
   const canStart = canUseBoard && state.routeReady && timingReady && timing !== null && (!useFrames || state.frameWaitReady);
   $("route-start").disabled = !canStart;
   $("route-retry").disabled = !canStart || !state.retryReady;
@@ -183,7 +183,7 @@ function renderControls() {
   else if (!boardReady) routeNote = "请先点上方「检测」，等页面显示「手柄已就绪」。";
   else if (!state.routeReady) routeNote = "当前手柄固件不支持自动炼金，请更新固件后重新检测。";
   else if (!timing) routeNote = "请检查等待参数和连按次数。";
-  else if (useFrames && !state.frameWaitReady) routeNote = "当前固件不支持按帧等待，请更新固件或切换为秒。";
+  else if (useFrames && !state.frameWaitReady) routeNote = "当前固件不支持按帧等待，请在「高级设置」中切换为秒，或更新固件。";
   else if (!state.retryReady) routeNote = "可以开始自动炼金。使用「退出重试」需要更新固件。";
   else routeNote = "手柄已就绪，可以开始。";
   $("route-note").hidden = !routeNote;

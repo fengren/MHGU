@@ -177,7 +177,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                 if ("wait_ms" in payload) == ("wait_frames" in payload) or (
                     "wait_frames" in payload and payload["wait_frames"] is None
                 ):
-                    raise ValueError("选人确认等待请填写秒数或帧数，两者选一。")
+                    raise ValueError("读档前等待请填写秒数或帧数，两者选一。")
                 port = self._port(payload.get("port"))
                 charm_id = payload.get("charm_id")
                 target = resolve_target(charm_id) if charm_id is not None else None
